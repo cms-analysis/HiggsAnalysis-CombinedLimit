@@ -130,6 +130,59 @@ inline double asymPow(double theta, double kappaLow, double kappaHigh)
    return std::exp(logKappaForX(theta, std::log(kappaLow), std::log(kappaHigh)) * theta);
 }
 
+// Logarithm of an asymmetric log-normal multiplicative factor that, unlike asymPow, is monotonic in
+// theta whenever kappaLow and kappaHigh lie on opposite sides of 1.
+//
+// asymPow interpolates log(kappa) and then multiplies by theta, so its slope at theta = 0 is the
+// average of the two one-sided slopes. Reaching the shallower branch at |theta| = 0.5 then forces the
+// slope below that branch's value, and below zero once the two slopes differ by more than a factor of
+// about 6.76, which turns the response non-monotonic.
+//
+// Here log(f) itself is interpolated instead: the shallower branch is kept exact all the way to
+// theta = 0, and only the steeper side is bridged over 0 < |theta| < 0.5 by the unique quintic that
+// matches value, first and second derivative of both linear branches at both ends. The result
+// - equals asymPow for |theta| >= 0.5, in particular kappaLow and kappaHigh at theta = -1 and +1,
+// - is continuous with continuous first and second derivatives everywhere, and
+// - only ever moves away from the shallower slope towards (and past) the steeper one inside the
+//   bridge, so its derivative never changes sign when both slopes have the same sign.
+// For a symmetric kappa (kappaLow * kappaHigh = 1) it reduces to the plain log-normal.
+inline double logAsymPowMonotonic(double theta, double logKappaLow, double logKappaHigh)
+{
+   double halfWidth = 0.5;           // same interpolation region as logKappaForX
+   double slopeHigh = logKappaHigh;  // d log(f) / d theta for theta > 0
+   double slopeLow = -logKappaLow;   // d log(f) / d theta for theta < 0
+   double logF = 0.0;
+
+   if (std::abs(slopeLow) >= std::abs(slopeHigh)) {
+      // low side steeper: exact for theta >= 0, bridged over [-halfWidth, 0]
+      if (theta >= 0.) {
+         logF = slopeHigh * theta;
+      } else if (theta <= -halfWidth) {
+         logF = slopeLow * theta;
+      } else {
+         double v = theta / halfWidth;
+         logF = slopeHigh * theta + (slopeLow - slopeHigh) * halfWidth * v * v * v * (6. + v * (8. + 3. * v));
+      }
+   } else {
+      // high side steeper: the mirror image, exact for theta <= 0, bridged over [0, halfWidth]
+      if (theta <= 0.) {
+         logF = slopeLow * theta;
+      } else if (theta >= halfWidth) {
+         logF = slopeHigh * theta;
+      } else {
+         double v = theta / halfWidth;
+         logF = slopeLow * theta + (slopeHigh - slopeLow) * halfWidth * v * v * v * (6. + v * (-8. + 3. * v));
+      }
+   }
+
+   return logF;
+}
+
+inline double asymPowMonotonic(double theta, double kappaLow, double kappaHigh)
+{
+   return std::exp(logAsymPowMonotonic(theta, std::log(kappaLow), std::log(kappaHigh)));
+}
+
 inline double processNormalization(double nominalValue, std::size_t nThetas, std::size_t nAsymmThetas,
                                    std::size_t nOtherFactors, double const *thetas, double const *logKappas,
                                    double const *asymmThetas, double const *asymmLogKappasLow,

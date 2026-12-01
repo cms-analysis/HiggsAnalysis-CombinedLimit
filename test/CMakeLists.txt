@@ -165,6 +165,14 @@ ADD_COMBINE_TEST(counting_datacard
     "combine -M MultiDimFit counting_datacard.root  --setParameterRanges r=-5,5"
 )
 
+# Counting datacard with lnNm nuisances (asymmetric log-normals with a monotonic interpolation)
+ADD_COMBINE_TEST(counting_datacard_lnNm
+  T2W_COMMAND
+    text2workspace.py ${REPO}/data/ci/datacard_lnNm.txt -o counting_datacard_lnNm.root
+  COMBINE_COMMANDS
+    "combine -M MultiDimFit counting_datacard_lnNm.root --algo singles --setParameterRanges r=-5,5"
+)
+
 # Counting datacard Fixed Point from csv - combineTool.py
 COMBINE_ADD_TEST(counting_datacard_from_csv
     COMMAND combineTool.py -M MultiDimFit counting_datacard.root --fromfile fixed.csv
@@ -475,6 +483,14 @@ COMBINE_ADD_TEST(roo_bernstein_fast_schema_evolution
     COMMAND python3 test_roo_bernstein_fast_schema_evolution.py
     COPY_TO_BUILDDIR ${REPO}/test/test_roo_bernstein_fast_schema_evolution.py
                     ${REPO}/data/ci/test_bernstein_fast_v1.root
+    PASSREGEX "All checks passed"
+)
+
+# AsymPowMonotonic and the lnNm nuisance type
+COMBINE_ADD_TEST(asym_pow_monotonic
+    COMMAND python3 test_asym_pow_monotonic.py
+    COPY_TO_BUILDDIR ${REPO}/test/test_asym_pow_monotonic.py
+                    ${REPO}/data/ci/datacard_lnNm.txt
     PASSREGEX "All checks passed"
 )
 

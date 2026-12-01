@@ -36,6 +36,7 @@
         <class name="std::map<std::vector<RooAbsReal*>, double>" />
 
 	<class name="AsymPow" />
+	<class name="AsymPowMonotonic" />
 
 	<class name="FastTemplate" />
 	<class name="FastHisto" />

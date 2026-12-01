@@ -3,6 +3,7 @@
 #include "HiggsAnalysis/CombinedLimit/interface/VerticalInterpPdf.h"
 #include "HiggsAnalysis/CombinedLimit/interface/VerticalInterpHistPdf.h"
 #include "HiggsAnalysis/CombinedLimit/interface/AsymPow.h"
+#include "HiggsAnalysis/CombinedLimit/interface/AsymPowMonotonic.h"
 #include "HiggsAnalysis/CombinedLimit/interface/CombDataSetFactory.h"
 #include "HiggsAnalysis/CombinedLimit/interface/TH1Keys.h"
 #include "HiggsAnalysis/CombinedLimit/interface/RooSimultaneousOpt.h"

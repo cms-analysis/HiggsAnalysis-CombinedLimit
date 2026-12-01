@@ -54,7 +54,7 @@ def quadratureAdd(pdf, val1, val2, context=None):
             quadratureAdd(pdf, 1.0 / val1, val2[0], context),
             quadratureAdd(pdf, val1, val2[1], context),
         ]
-    if pdf in ["lnN", "lnU"]:
+    if pdf in ["lnN", "lnNm", "lnU"]:
         if log(val1) * log(val2) < 0:
             raise RuntimeError(f"Can't add in quadrature nuisances of pdf {pdf} with values {val1}, {val2} that go in different directions (at {context})")
         ret = exp(hypot(abs(log(val1)), abs(log(val2))))
@@ -290,8 +290,8 @@ def doChangeNuisancePdf(datacard, args):
             ok = False
             if newpdf == pdf:
                 continue
-            if pdf in ["lnN", "lnU"]:
-                if newpdf in ["lnN", "lnU"]:
+            if pdf in ["lnN", "lnNm", "lnU"]:
+                if newpdf in ["lnN", "lnNm", "lnU"]:
                     ok = True
                 elif newpdf in ["trG", "unif", "dFD", "dFD2"]:
                     ok = True
@@ -301,7 +301,7 @@ def doChangeNuisancePdf(datacard, args):
             elif pdf in ["trG", "unif", "dFD", "dFD2"]:
                 if newpdf in ["trG", "unif", "dFD", "dFD2"]:
                     ok = True
-                elif newpdf in ["lnN", "lnU"]:
+                elif newpdf in ["lnN", "lnNm", "lnU"]:
                     ok = True
                     for b in errline.keys():
                         for p in errline[b].keys():
@@ -420,7 +420,7 @@ def doFlipNuisance(datacard, args):
     foundProc = False
     for lsyst, nofloat, pdf, args0, errline in datacard.systs:
         if fullmatch(name, lsyst):
-            if pdf not in ["lnN"]:
+            if pdf not in ["lnN", "lnNm"]:
                 raise RuntimeError(f"Error: nuisance edit flip {args} currently not support pdftype {pdf}")
             for b in errline.keys():
                 if channel == "*" or fullmatch(cchannel, b):
