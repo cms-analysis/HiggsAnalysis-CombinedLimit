@@ -11,6 +11,22 @@ import unittest
 import ROOT
 
 
+def log_asym_pow_monotonic(theta, kappa_low, kappa_high, half_width=0.5):
+    """
+    Reference for log(AsymPowMonotonic): the side with the smaller |log kappa| is exact down to
+    theta = 0, the other one is bridged over |theta| < half_width by a quintic in theta.
+    """
+    slope_low, slope_high = -math.log(kappa_low), math.log(kappa_high)
+    near, far = (slope_high, slope_low) if abs(slope_low) >= abs(slope_high) else (slope_low, slope_high)
+    bridged_side = -1.0 if abs(slope_low) >= abs(slope_high) else 1.0
+    if theta * bridged_side <= 0:
+        return near * theta
+    if abs(theta) >= half_width:
+        return far * theta
+    v = abs(theta) / half_width
+    return near * theta + bridged_side * (far - near) * half_width * v**3 * (6.0 - 8.0 * v + 3.0 * v**2)
+
+
 class Model:
     def __init__(self, layout="extra", observations=(0.0, 2.0), multipdf=False, signal=False):
         """
@@ -201,6 +217,62 @@ class LikelihoodBoundaryTest(unittest.TestCase):
         model.alt_sigma.setVal(1.5)
         with self.subTest(component="shape and penalty"):
             self.assert_close(float(nll.getVal()) - baseline, math.log(1.5) + penalty)
+
+    def asym_pow_monotonic(self):
+        """
+        AsymPowMonotonic, behind the lnNm nuisance type, must give the analytical likelihood with
+        every backend; with the codegen backend this goes through its codegen implementation.
+        """
+        if ARGS.backend == "codegen" and ROOT.gROOT.GetVersionInt() < 63600:
+            self.skipTest("the codegen implementations of Combine classes require ROOT >= 6.36")
+        width = 0.05
+        # one factor bridged on the theta < 0 side and one on the theta > 0 side
+        kappas = {"a": (0.7032, 1.0297), "b": (1 / 1.0297, 1 / 0.7032)}
+        x = ROOT.RooRealVar("x", "x", 1, -20, 20)
+        theta = ROOT.RooRealVar("theta", "theta", 0, -7, 7)
+        global_obs = ROOT.RooRealVar("theta_In", "theta_In", 0)
+        global_obs.setConstant(True)
+        unit = ROOT.RooConstVar("unit", "unit", 1)
+        sigma = ROOT.RooConstVar("sigma", "sigma", width)
+        channel = ROOT.RooCategory("channel", "")
+        pdf = ROOT.RooSimultaneousOpt("model_s", "", channel)
+        keep = []
+        for label, (kappa_low, kappa_high) in kappas.items():
+            channel.defineType(label)
+            low = ROOT.RooConstVar(f"kappa_low_{label}", "", kappa_low)
+            high = ROOT.RooConstVar(f"kappa_high_{label}", "", kappa_high)
+            mean = ROOT.AsymPowMonotonic(f"mean_{label}", "", low, high, theta)
+            gauss = ROOT.RooGaussian(f"gauss_{label}", "", x, mean, sigma)
+            coefficient = ROOT.RooConstVar(f"yield_{label}", "", 1)
+            channel_pdf = ROOT.RooAddPdf(f"pdf_{label}", "", ROOT.RooArgList(gauss), ROOT.RooArgList(coefficient))
+            pdf.addPdf(channel_pdf, label)
+            keep += [low, high, mean, gauss, coefficient, channel_pdf]
+        constraint = ROOT.RooGaussian("theta_Pdf", "", theta, global_obs, unit)
+        pdf.addExtraConstraint(constraint)
+        observables = ROOT.RooArgSet(x, channel)
+        data = ROOT.RooDataSet("data_obs", "", observables)
+        for label in kappas:
+            channel.setLabel(label)
+            x.setVal(1)
+            data.add(observables)
+        previous_backend = str(ROOT.Combine.nllBackend())
+        try:
+            ROOT.Combine.setNllBackend(ARGS.backend)
+            nll = ROOT.CombineUtils.combineCreateNLL(pdf, data, ROOT.RooArgSet(theta), False)
+        finally:
+            ROOT.Combine.setNllBackend(previous_backend)
+        theta.setVal(0)
+        baseline = float(nll.getVal())
+        # outer branches, bridges and exact sides of both factors
+        for value in (-1.0, -0.3, -0.1, 0.2, 0.35, 1.0):
+            with self.subTest(theta=value):
+                theta.setVal(value)
+                expected = 0.5 * value**2
+                for kappa_low, kappa_high in kappas.values():
+                    factor = math.exp(log_asym_pow_monotonic(value, kappa_low, kappa_high))
+                    expected += 0.5 * ((1 - factor) / width) ** 2
+                self.assert_close(float(nll.getVal()) - baseline, expected, "AsymPowMonotonic must enter the likelihood as expected")
+        theta.setVal(0)
 
     def ignore_constraint_poi_selection(self):
         """

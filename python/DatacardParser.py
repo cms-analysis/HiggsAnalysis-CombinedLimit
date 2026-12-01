@@ -482,14 +482,20 @@ def parseCard(file, options):
                 "shape",
                 "shapeN",
                 "lnN",
+                "lnNm",
             ]:
                 types = [ret.systs[j][2] for j in ret.systIDMap[lsyst]]
                 if "shape" in types:
                     if pdf == "lnN":
                         raise RuntimeError("Cannot have shape and lnN in same datacard for systematic %s. Use 'shape?'" % lsyst)
+                    if pdf == "lnNm":
+                        raise RuntimeError("Cannot have shape and lnNm in same datacard for systematic %s" % lsyst)
                 elif "lnN" in types:
                     if pdf == "shape":
                         raise RuntimeError("Cannot have shape and lnN in same datacard for systematic %s. Use 'shape?'" % lsyst)
+                elif "lnNm" in types:
+                    if pdf == "shape":
+                        raise RuntimeError("Cannot have shape and lnNm in same datacard for systematic %s" % lsyst)
             if lsyst.endswith("[nofloat]"):
                 lsyst = lsyst.replace("[nofloat]", "")
                 nofloat = True
@@ -501,7 +507,7 @@ def parseCard(file, options):
                 continue
             if re.match("[0-9]+", lsyst):
                 lsyst = "theta" + lsyst
-            if pdf == "lnN" or pdf == "lnU" or pdf == "gmM" or pdf == "trG" or pdf.startswith("shape"):
+            if pdf == "lnN" or pdf == "lnNm" or pdf == "lnU" or pdf == "gmM" or pdf == "trG" or pdf.startswith("shape"):
                 pass  # nothing special to do
             elif pdf == "gmN":
                 args = [int(f[2])]
@@ -634,7 +640,7 @@ def parseCard(file, options):
             nonNullEntries = 0
             for (b, p, s), r in zip(ret.keyline, numbers):
                 if "/" in r:  # "number/number"
-                    if (pdf not in ["lnN", "lnU"]) and ("?" not in pdf):
+                    if (pdf not in ["lnN", "lnNm", "lnU"]) and ("?" not in pdf):
                         raise RuntimeError("Asymmetric errors are allowed only for Log-normals")
                     errline[b][p] = [float(x) for x in r.split("/")]
                     for v in errline[b][p]:
@@ -685,7 +691,7 @@ def parseCard(file, options):
             continue
         for b, p, s in ret.keyline:
             r = errline[b][p]
-            nullEffect = r == 0.0 or (pdf == "lnN" and r == 1.0)
+            nullEffect = r == 0.0 or (pdf in ("lnN", "lnNm") and r == 1.0)
             if not nullEffect and ret.exp[b][p] != 0:
                 nonNullEntries += 1  # is this a zero background?
         if nonNullEntries != 0:

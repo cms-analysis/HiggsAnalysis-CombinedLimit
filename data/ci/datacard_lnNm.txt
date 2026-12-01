@@ -1,0 +1,24 @@
+# Counting experiment exercising the lnNm nuisance type (asymmetric log-normal with a monotonic
+# interpolation), see test/test_asym_pow_monotonic.py
+imax 1  number of channels
+jmax 2  number of backgrounds
+kmax *  number of nuisance parameters
+-------------------------------------------------------------------------------
+bin          ch1
+observation  52
+-------------------------------------------------------------------------------
+bin          ch1     ch1     ch1
+process      sig     bkg1    bkg2
+process      0       1       2
+rate         12.0    25.0    15.0
+-------------------------------------------------------------------------------
+lumi         lnN     1.02           1.02    1.02
+# |log(kappaLow)/log(kappaHigh)| = 12, well beyond the ~6.76 at which lnN turns non-monotonic
+xs_sig       lnNm    0.7032/1.0297  -       -
+# one-sided: no effect at all for theta > 0
+eff_bkg1     lnNm    -              0.9/1.0 -
+# symmetric: identical to lnN, packed into the process normalisation
+norm_bkg1    lnNm    -              1.10    -
+# declared lnN, switched to lnNm below
+norm_bkg2    lnN     -              -       0.85/1.04
+nuisance edit changepdf norm_bkg2 lnNm
