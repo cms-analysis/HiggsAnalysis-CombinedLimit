@@ -27,6 +27,12 @@ public:
    TObject* clone(const char* newname) const override { return new RooParametricShapeBinPdf(*this,newname); }
    inline ~RooParametricShapeBinPdf() override { }
 
+   // x is also reached via mypdf and myintegrals, which would otherwise make
+   // RooRealIntegral fall back to numeric integration of this step function over x
+   Bool_t forceAnalyticalInt(const RooAbsArg& dep) const override {
+     return dep.namePtr() == x.arg().namePtr();
+   }
+
    Int_t getAnalyticalIntegral(RooArgSet& allVars, RooArgSet& analVars, const char* rangeName=0) const override;
    Double_t analyticalIntegral(Int_t code, const char* rangeName=0) const override;
 
@@ -48,6 +54,7 @@ protected:
    Double_t xMin;        // X min
 
    Double_t evaluate() const override;
+   Double_t binIntegral(Int_t iBin) const;
 private:
    RooPlot* plotOn(RooPlot* frame, 
               const RooCmdArg& arg1=RooCmdArg::none(), const RooCmdArg& arg2=RooCmdArg::none(),
