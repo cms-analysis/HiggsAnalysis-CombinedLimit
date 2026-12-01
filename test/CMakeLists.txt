@@ -493,6 +493,13 @@ COMBINE_ADD_TEST(gof_ks_ad_categories
     PASSREGEX "All checks passed"
 )
 
+# RooParametricShapeBinPdf: analytic integral over its observable
+COMBINE_ADD_TEST(roo_parametric_shape_bin_pdf_integral
+    COMMAND python3 test_roo_parametric_shape_bin_pdf.py
+    COPY_TO_BUILDDIR ${REPO}/test/test_roo_parametric_shape_bin_pdf.py
+    PASSREGEX "All checks passed"
+)
+
 # test_interference.py
 COMBINE_ADD_TEST(test_interference_py
     COMMAND python3 test_interference.py
