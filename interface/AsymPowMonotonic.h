@@ -27,9 +27,9 @@ END_HTML
 class AsymPowMonotonic : public RooAbsReal {
 
    public:
-      AsymPowMonotonic() {}
+      AsymPowMonotonic() = default;
       AsymPowMonotonic(const char *name, const char *title, RooAbsReal &kappaLow, RooAbsReal &kappaHigh, RooAbsReal &theta) ;
-      AsymPowMonotonic(const AsymPowMonotonic &other, const char *newname=0) ;
+      AsymPowMonotonic(const AsymPowMonotonic &other, const char *newname=nullptr) ;
 
       TObject * clone(const char *newname) const override { return new AsymPowMonotonic(*this, newname); }
 
@@ -38,7 +38,7 @@ class AsymPowMonotonic : public RooAbsReal {
       RooAbsReal const &theta() const { return theta_.arg(); }
 
     protected:
-        Double_t evaluate() const override;
+        double evaluate() const override;
 
     private:
         RooRealProxy kappaLow_, kappaHigh_;

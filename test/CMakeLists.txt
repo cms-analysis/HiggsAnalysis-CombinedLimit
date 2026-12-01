@@ -430,7 +430,8 @@ if(NOT DEFINED standalone_tests)
     # Check that the NLLs computed with different backends are consistent for various cases
     foreach(backend IN LISTS nll_consistency_backends)
         set(nll_consistency_cases extra_constraints multipdf_penalty
-            ignore_constraint_poi_selection ignore_constraint_selected_nuisance ignored_extra_constraint)
+            ignore_constraint_poi_selection ignore_constraint_selected_nuisance ignored_extra_constraint
+            asym_pow_monotonic)
         # The generic constraint-only regression uses an empty-channel model;
         # the Combine backend requires at least one channel.
         if(NOT backend STREQUAL "combine")

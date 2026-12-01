@@ -8,6 +8,7 @@ Checks that AsymPowMonotonic
   - is continuous with continuous first and second derivatives at theta = -0.5, 0 and +0.5,
   - is monotonic whenever kappaLow and kappaHigh lie on opposite sides of 1, including cases in which
     AsymPow is not, and has a single stationary point when they lie on the same side,
+  - returns its constructor arguments from the accessors used by its codegen implementation,
   - can be built by the RooWorkspace factory from numeric kappas, as text2workspace does,
 and that text2workspace turns exactly the asymmetric lnNm entries of data/ci/datacard_lnNm.txt into it.
 """
@@ -125,6 +126,12 @@ obj, ref, keep = make(0.90, 0.95, "same_side")
 signs = [s > 0 for s in slopes(obj, grid) if abs(s) > 1e-12]
 turns = sum(a != b for a, b in zip(signs, signs[1:]))
 check(turns == 1, f"kappas on the same side of 1: {turns} stationary points instead of 1")
+
+# the accessors, used by the codegen implementation, return the constructor arguments
+obj, ref, keep = make(0.7032, 1.0297, "accessors")
+check(obj.kappaLow().GetName() == keep[0].GetName(), f"kappaLow() returns {obj.kappaLow().GetName()}")
+check(obj.kappaHigh().GetName() == keep[1].GetName(), f"kappaHigh() returns {obj.kappaHigh().GetName()}")
+check(obj.theta().GetName() == theta.GetName(), f"theta() returns {obj.theta().GetName()}")
 
 # the factory route used by text2workspace, with numeric kappas
 w = ROOT.RooWorkspace("w")

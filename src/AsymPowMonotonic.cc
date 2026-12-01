@@ -15,7 +15,7 @@ AsymPowMonotonic::AsymPowMonotonic(const AsymPowMonotonic &other, const char *ne
       kappaHigh_("kappaHigh", this, other.kappaHigh_),
       theta_("theta", this, other.theta_) {}
 
-Double_t AsymPowMonotonic::evaluate() const {
+double AsymPowMonotonic::evaluate() const {
   return RooFit::Detail::MathFuncs::asymPowMonotonic(theta_, kappaLow_, kappaHigh_);
 }
 

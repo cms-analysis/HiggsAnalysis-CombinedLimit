@@ -161,7 +161,7 @@ inline double logAsymPowMonotonic(double theta, double logKappaLow, double logKa
          logF = slopeLow * theta;
       } else {
          double v = theta / halfWidth;
-         logF = slopeHigh * theta + (slopeLow - slopeHigh) * halfWidth * v * v * v * (6. + v * (8. + 3. * v));
+         logF = (slopeHigh * theta) + ((slopeLow - slopeHigh) * halfWidth * v * v * v * (6. + v * (8. + 3. * v)));
       }
    } else {
       // high side steeper: the mirror image, exact for theta <= 0, bridged over [0, halfWidth]
@@ -171,7 +171,7 @@ inline double logAsymPowMonotonic(double theta, double logKappaLow, double logKa
          logF = slopeHigh * theta;
       } else {
          double v = theta / halfWidth;
-         logF = slopeLow * theta + (slopeHigh - slopeLow) * halfWidth * v * v * v * (6. + v * (-8. + 3. * v));
+         logF = (slopeLow * theta) + ((slopeHigh - slopeLow) * halfWidth * v * v * v * (6. + v * (-8. + 3. * v)));
       }
    }
 
