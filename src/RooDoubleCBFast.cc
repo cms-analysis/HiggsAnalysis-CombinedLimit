@@ -90,9 +90,10 @@ void RooDoubleCBFast::migrateFromV1(RooAbsReal& x,
 
 #else  // ROOT < 6.38.02: original standalone implementation.
 
+#include "TMath.h"
+#include <cmath>
 #include <iostream>
 #include <math.h>
-#include "TMath.h"
 
 #include "RooRealVar.h"
 #include "RooRealConstant.h"
@@ -230,18 +231,23 @@ using namespace RooFit;
       if(fabs(n1-1.0)>1.e-5) {
 	double invn1m1 = my_inv(n1-1.);
         double leftpow = gbrmath::fast_pow(n1invalpha1, n1);
+        // For large n1, (n1/alpha1)^n1 overflows: then write the product as one power, whose base is <= 1 in the tail
+        bool leftpowFinite = std::isfinite(leftpow);
         double left0 = width * my_exp(-0.5 * alpha1 * alpha1) * invn1m1;
         double left1, left2;
 
         if (xmax > (mean - alpha1 * width))
           left1 = n1invalpha1;
         else
-          left1 = leftpow * gbrmath::fast_pow(n1invalpha1 - alpha1 - thigh, 1. - n1);
+          left1 = leftpowFinite
+                      ? leftpow * gbrmath::fast_pow(n1invalpha1 - alpha1 - thigh, 1. - n1)
+                      : n1invalpha1 * gbrmath::fast_pow(n1invalpha1 / (n1invalpha1 - alpha1 - thigh), n1 - 1.);
 
         if (tmin < -1000.)
           left2 = 0.;
         else
-          left2 = leftpow * gbrmath::fast_pow(n1invalpha1 - alpha1 - tmin, 1. - n1);
+          left2 = leftpowFinite ? leftpow * gbrmath::fast_pow(n1invalpha1 - alpha1 - tmin, 1. - n1)
+                                : n1invalpha1 * gbrmath::fast_pow(n1invalpha1 / (n1invalpha1 - alpha1 - tmin), n1 - 1.);
 
         left = left0 * (left1 - left2);
 
@@ -271,18 +277,24 @@ using namespace RooFit;
       if(fabs(n2-1.0)>1.e-5) {
 	double invn2m2 = my_inv(n2-1.);
         double rightpow = gbrmath::fast_pow(n2invalpha2, n2);
+        // For large n2, (n2/alpha2)^n2 overflows: then write the product as one power, whose base is <= 1 in the tail
+        bool rightpowFinite = std::isfinite(rightpow);
         double right0 = width * my_exp(-0.5 * alpha2 * alpha2) * invn2m2;
         double right1, right2;
 
         if (xmin < (mean + alpha2 * width))
           right1 = n2invalpha2;
         else
-          right1 = rightpow * gbrmath::fast_pow(n2invalpha2 - alpha2 + tlow, 1. - n2);
+          right1 = rightpowFinite
+                       ? rightpow * gbrmath::fast_pow(n2invalpha2 - alpha2 + tlow, 1. - n2)
+                       : n2invalpha2 * gbrmath::fast_pow(n2invalpha2 / (n2invalpha2 - alpha2 + tlow), n2 - 1.);
 
         if (tmax > 1000.)
           right2 = 0.;
         else
-          right2 = rightpow * gbrmath::fast_pow(n2invalpha2 - alpha2 + tmax, 1. - n2);
+          right2 = rightpowFinite
+                       ? rightpow * gbrmath::fast_pow(n2invalpha2 - alpha2 + tmax, 1. - n2)
+                       : n2invalpha2 * gbrmath::fast_pow(n2invalpha2 / (n2invalpha2 - alpha2 + tmax), n2 - 1.);
 
         right = right0 * (right1 - right2);
 

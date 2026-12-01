@@ -478,6 +478,15 @@ COMBINE_ADD_TEST(roo_bernstein_fast_schema_evolution
     PASSREGEX "All checks passed"
 )
 
+# RooDoubleCBFast: analytic integral against numerical integration, for tail
+# exponents near 1, typical and large (the latter overflowed), and ranges
+# inside one tail
+COMBINE_ADD_TEST(roo_double_cb_fast_integral
+    COMMAND python3 test_roo_double_cb_fast_integral.py
+    COPY_TO_BUILDDIR ${REPO}/test/test_roo_double_cb_fast_integral.py
+    PASSREGEX "All checks passed"
+)
+
 # HybridNew must reach the relative accuracy (issue #1232)
 COMBINE_ADD_TEST(hybridnew_accuracy
     COMMAND python3 test_hybridnew_accuracy.py
