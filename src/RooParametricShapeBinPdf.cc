@@ -130,7 +130,7 @@ Double_t RooParametricShapeBinPdf::binIntegral(Int_t iBin) const {
 //---------------------------------------------------------------------------
 Double_t RooParametricShapeBinPdf::evaluate() const {
   Double_t integral = 0.0;
-  Int_t iBin;
+  Int_t iBin = 0;
   for (iBin = 0; iBin < xBins; iBin++) {
     if (x >= xArray[iBin] && x < xArray[iBin + 1])
       break;
@@ -146,10 +146,7 @@ Double_t RooParametricShapeBinPdf::evaluate() const {
 
   integral = binIntegral(iBin) / (xHigh - xLow);
 
-  if (integral>0.0) {
-    return integral;
-  } else
-    return 0;
+  return integral > 0.0 ? integral : 0.0;
 }
 
 // //---------------------------------------------------------------------------
@@ -181,7 +178,7 @@ Double_t RooParametricShapeBinPdf::analyticalIntegral(Int_t code, const char* ra
     Double_t xHigh = xArray[iBin + 1];
     Double_t overlap = std::min(xHigh, xRangeMax) - std::max(xLow, xRangeMin);
     if (overlap > 0) {
-      integral += std::max(binIntegral(iBin), 0.0) * overlap / (xHigh - xLow);
+      integral += std::max(binIntegral(iBin), 0.0) * (overlap / (xHigh - xLow));
     }
   }
   return integral;

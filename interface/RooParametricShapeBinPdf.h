@@ -2,6 +2,7 @@
 #ifndef ROOPARAMETRICSHAPEBINPDF
 #define ROOPARAMETRICSHAPEBINPDF
 //---------------------------------------------------------------------------
+#include "RooAbsArg.h"
 #include "RooAbsPdf.h"
 #include "RooRealProxy.h"
 #include "RooListProxy.h"
@@ -29,7 +30,7 @@ public:
 
    // x is also reached via mypdf and myintegrals, which would otherwise make
    // RooRealIntegral fall back to numeric integration of this step function over x
-   Bool_t forceAnalyticalInt(const RooAbsArg& dep) const override {
+   bool forceAnalyticalInt(const RooAbsArg& dep) const override {
      return dep.namePtr() == x.arg().namePtr();
    }
 
