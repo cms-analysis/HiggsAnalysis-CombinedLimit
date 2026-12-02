@@ -2,6 +2,7 @@
 #include "RooFit.h"
 
 #include <TMath.h>
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <math.h>
@@ -66,7 +67,7 @@ RooParametricShapeBinPdf::RooParametricShapeBinPdf(const char *name, const char 
     myintegral = getPdf()->createIntegral(obs,Range(rangeName.c_str()));
     myintegrals.add(*myintegral);
   }
-  //last one is full integral (no range)
+  //last one is full integral (no range); kept for compatibility, analyticalIntegral() sums the bins
   myintegral = getPdf()->createIntegral(obs);
   myintegrals.add(*myintegral);
 }
@@ -106,23 +107,9 @@ RooAbsReal* RooParametricShapeBinPdf::getIntegral(int index) const {
   return myintegrals.at(index) ? ((RooAbsReal*)myintegrals.at(index)) : 0;
 }
 //---------------------------------------------------------------------------
-Double_t RooParametricShapeBinPdf::evaluate() const
-{
-  Double_t integral = 0.0;
-  Int_t iBin;
-  for(iBin=0; iBin<xBins; iBin++) {  
-    if (x>=xArray[iBin] && x < xArray[iBin+1] ) break;
-  }
-  
-  if(iBin < 0 || iBin >= xBins) {
-    //cout << "in bin " << iBin << " which is outside of range" << endl;
-    return 0.0;
-  }
-
-  Double_t xLow = xArray[iBin];
-  Double_t xHigh = xArray[iBin+1];
-
-  // check again if x variable has the right range already defined 
+/// Integral of the parametric p.d.f over bin iBin
+Double_t RooParametricShapeBinPdf::binIntegral(Int_t iBin) const {
+  // check again if x variable has the right range already defined
   // needed when combining multiple workspaces, and taking variable x from only one of them!
   std::string rangeName  = Form("%s_%s_range_bin%d", GetName(), x.GetName(), iBin);
   if (!x.arg().hasRange(rangeName.c_str())) {
@@ -137,13 +124,29 @@ Double_t RooParametricShapeBinPdf::evaluate() const
     Double_t xLow = xArray[iBin];
     Double_t xHigh = xArray[iBin+1];
     x_rrv.setRange(rangeName.c_str(),xLow,xHigh);
-  } 
-  integral = getIntegral(iBin)->getVal() / (xHigh-xLow);
-  
-  if (integral>0.0) {
-    return integral;
-  } else return 0;
+  }
+  return getIntegral(iBin)->getVal();
+}
+//---------------------------------------------------------------------------
+Double_t RooParametricShapeBinPdf::evaluate() const {
+  Double_t integral = 0.0;
+  Int_t iBin = 0;
+  for (iBin = 0; iBin < xBins; iBin++) {
+    if (x >= xArray[iBin] && x < xArray[iBin + 1])
+      break;
+  }
 
+  if (iBin < 0 || iBin >= xBins) {
+    //cout << "in bin " << iBin << " which is outside of range" << endl;
+    return 0.0;
+  }
+
+  Double_t xLow = xArray[iBin];
+  Double_t xHigh = xArray[iBin + 1];
+
+  integral = binIntegral(iBin) / (xHigh - xLow);
+
+  return integral > 0.0 ? integral : 0.0;
 }
 
 // //---------------------------------------------------------------------------
@@ -154,24 +157,31 @@ Int_t RooParametricShapeBinPdf::getAnalyticalIntegral(RooArgSet& allVars, RooArg
 
 // //---------------------------------------------------------------------------
 Double_t RooParametricShapeBinPdf::analyticalIntegral(Int_t code, const char* rangeName) const{
-
-  Double_t xRangeMin = x.min(rangeName); Double_t xRangeMax = x.max(rangeName);
-  
-  Double_t integral = 0.0;
-  
-  if (code==1 && xRangeMin<=xMin && xRangeMax>=xMax){
-    integral = getIntegral(xBins)->getVal();
-    return integral;
-  }
-  else if(code==1) {     
-    std::unique_ptr<RooAbsReal> myintegral{getPdf()->createIntegral(*x,Range(rangeName))};
-    integral = myintegral->getVal();
-    return integral;
-   } else {
+  if (code != 1) {
     cout << "WARNING IN RooParametricShapeBinPdf: integration code is not correct" << endl;
     cout << "                           what are you integrating on?" << endl;
     return 1.0;
   }
+
+  // The p.d.f is the step function returned by evaluate(): in each bin, the
+  // integral of the parametric p.d.f over the bin divided by the bin width, and
+  // zero outside the bins. Its integral over a range is therefore the sum of the
+  // bin integrals, each weighted by the fraction of the bin inside the range.
+  // This matches evaluate() exactly, unlike a separate integral of the
+  // parametric p.d.f, which also counts any part of x outside the bins.
+  Double_t xRangeMin = x.min(rangeName);
+  Double_t xRangeMax = x.max(rangeName);
+
+  Double_t integral = 0.0;
+  for (Int_t iBin = 0; iBin < xBins; iBin++) {
+    Double_t xLow = xArray[iBin];
+    Double_t xHigh = xArray[iBin + 1];
+    Double_t overlap = std::min(xHigh, xRangeMax) - std::max(xLow, xRangeMin);
+    if (overlap > 0) {
+      integral += std::max(binIntegral(iBin), 0.0) * (overlap / (xHigh - xLow));
+    }
+  }
+  return integral;
 }
 // //---------------------------------------------------------------------------
 
