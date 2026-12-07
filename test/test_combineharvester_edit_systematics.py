@@ -88,8 +88,11 @@ def check(cb, out_card, changes, groups={"exp": {"lumi", "eff"}}):
         assert found[name][0] == pdf, (out_card, name, found[name][0])
         assert found[name][1].keys() == effects.keys(), (out_card, name, found[name][1])
         for key, value in effects.items():
-            for got, want in zip(*([v] if isinstance(v, float) else v for v in (found[name][1][key], value)), strict=True):
-                assert math.isclose(got, want, rel_tol=1e-5), (out_card, name, key, found[name][1][key])
+            # A value is a number, or a [down, up] list for an asymmetric one
+            got, want = ([v] if isinstance(v, float) else v for v in (found[name][1][key], value))
+            assert len(got) == len(want), (out_card, name, key, found[name][1][key])
+            for g, w in zip(got, want):
+                assert math.isclose(g, w, rel_tol=1e-5), (out_card, name, key, found[name][1][key])
     assert {g: set(names) for g, names in dc.groups.items()} == groups, (out_card, dc.groups)
     # Every systematic has its parameter in CombineHarvester
     assert set(expected) <= {p.name() for p in cb.GetParameters()}, (out_card, [p.name() for p in cb.GetParameters()])
