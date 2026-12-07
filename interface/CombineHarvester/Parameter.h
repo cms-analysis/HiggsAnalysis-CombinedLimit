@@ -1,7 +1,9 @@
 #ifndef CombineTools_Parameter_h
 #define CombineTools_Parameter_h
+#include <algorithm>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 #include "TH1.h"
 #include "RooRealVar.h"
@@ -24,7 +26,19 @@ namespace ch {
       if (frozen_)
         return;
       val_ = val;
+      // A value outside the range of a RooRealVar, e.g. a value sampled from a
+      // fit result or shifted by an uncertainty, widens the range to the
+      // value, as setVal() would clip it with ROOT < 6.38 and throw with
+      // ROOT >= 6.38. A value inside the original range of the RooRealVar,
+      // recorded the first time, restores this range. The range of a
+      // RooRealVar with the attribute "uniformPrior" (lnU and shapeU
+      // nuisances) is the support of its prior and is never widened.
+      for (unsigned i = var_ranges_.size(); i < vars_.size(); ++i) {
+        var_ranges_.emplace_back(vars_[i]->getMin(), vars_[i]->getMax());
+      }
       for (unsigned i = 0; i < vars_.size(); ++i) {
+        if (!vars_[i]->getAttribute("uniformPrior"))
+          vars_[i]->setRange(std::min(var_ranges_[i].first, val), std::max(var_ranges_[i].second, val));
         vars_[i]->setVal(val);
       }
     }
@@ -80,6 +94,8 @@ namespace ch {
     bool frozen_;
     bool err_from_ws_;
     std::vector<RooRealVar*> vars_;
+    // The ranges of vars_ before set_val() widened them
+    std::vector<std::pair<double, double>> var_ranges_;
     std::set<std::string> groups_;
     friend void swap(Parameter& first, Parameter& second);
   };

@@ -56,7 +56,8 @@ namespace ch {
   std::vector<ch::Parameter> ExtractSampledFitParameters(RooFitResult const& res) {
     std::vector<ch::Parameter> params;
     params.resize(res.floatParsFinal().getSize());
-    RooArgList const& rands = res.randomizePars();
+    FitResultSampler sampler(res);
+    RooArgList const& rands = sampler.Sample();
     for (int i = 0; i < res.floatParsFinal().getSize(); ++i) {
       RooRealVar const* var = dynamic_cast<RooRealVar const*>(rands.at(i));
       params[i].set_name(std::string(var->GetName()));

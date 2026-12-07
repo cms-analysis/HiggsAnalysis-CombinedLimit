@@ -9,6 +9,7 @@
  *
  */
 #include "FitterAlgoBase.h"
+#include "FitResultSampler.h"
 #include <TTree.h>
 #include <RooArgList.h>
 #include <RooFitResult.h>
@@ -97,12 +98,15 @@ protected:
 
   class CovarianceReSampler : public NuisanceSampler {
     public:
-        CovarianceReSampler(RooFitResult *res) : res_(res) {}
+        CovarianceReSampler(RooFitResult *res) : res_(res), sampler_(*res) {}
         void  generate(int ntoys) override {}
-        const RooAbsCollection & get(int) override { return res_->randomizePars(); }
+        // As res_->randomizePars(), which clips a value outside the range of
+        // its parameter with ROOT < 6.38 and throws with ROOT >= 6.38
+        const RooAbsCollection & get(int) override { return sampler_.Sample(); }
         const RooAbsCollection & centralValues() override { return res_->floatParsFinal(); }
     protected:
         RooFitResult *res_;
+        FitResultSampler sampler_;
   };
   class ToySampler : public NuisanceSampler {
     public:

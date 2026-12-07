@@ -112,9 +112,11 @@ namespace ch {
     // Create a backup copy of the current parameter values
     auto backup = GetParameters();
 
-    // Calling randomizePars() ensures that the RooArgList of sampled parameters
-    // is already created within the RooFitResult
-    RooArgList const& rands = fit.randomizePars();
+    // The parameters are sampled as with fit.randomizePars(), see FitResultSampler.
+    // Every sample that is drawn is used: the first one is that of the first
+    // iteration below
+    FitResultSampler sampler(fit);
+    RooArgList const& rands = sampler.Parameters();
 
     // Now create two aligned vectors of the RooRealVar parameters and the
     // corresponding ch::Parameter pointers
@@ -128,7 +130,7 @@ namespace ch {
 
     for (unsigned i = 0; i < n_samples; ++i) {
       // Randomise and update values
-      fit.randomizePars();
+      sampler.Sample();
       for (int n = 0; n < n_pars; ++n) {
         if (p_vec[n])
           p_vec[n]->set_val(r_vec[n]->getVal());
@@ -181,9 +183,11 @@ namespace ch {
     // Create a backup copy of the current parameter values
     auto backup = GetParameters();
 
-    // Calling randomizePars() ensures that the RooArgList of sampled parameters
-    // is already created within the RooFitResult
-    RooArgList const& rands = fit.randomizePars();
+    // The parameters are sampled as with fit.randomizePars(), see FitResultSampler.
+    // Every sample that is drawn is used: the first one is that of the first
+    // iteration below
+    FitResultSampler sampler(fit);
+    RooArgList const& rands = sampler.Parameters();
 
     // Now create two aligned vectors of the RooRealVar parameters and the
     // corresponding ch::Parameter pointers
@@ -198,7 +202,7 @@ namespace ch {
     // Main loop through n_samples
     for (unsigned i = 0; i < n_samples; ++i) {
       // Randomise and update values
-      fit.randomizePars();
+      sampler.Sample();
       for (int n = 0; n < n_pars; ++n) {
         if (p_vec[n])
           p_vec[n]->set_val(r_vec[n]->getVal());
@@ -344,9 +348,11 @@ namespace ch {
     // Create a backup copy of the current parameter values
     auto backup = GetParameters();
 
-    // Calling randomizePars() ensures that the RooArgList of sampled parameters
-    // is already created within the RooFitResult
-    RooArgList const& rands = fit.randomizePars();
+    // The parameters are sampled as with fit.randomizePars(), see FitResultSampler.
+    // Every sample that is drawn is used: the first one is that of the first
+    // iteration below
+    FitResultSampler sampler(fit);
+    RooArgList const& rands = sampler.Parameters();
 
     // Now create two aligned vectors of the RooRealVar parameters and the
     // corresponding ch::Parameter pointers
@@ -363,7 +369,7 @@ namespace ch {
     TH1F rand_shape;
     for (unsigned i = 0; i < n_samples; ++i) {
       // Randomise and update values
-      fit.randomizePars();
+      sampler.Sample();
       for (int n = 0; n < n_pars; ++n) {
         if (p_vec[n])
           p_vec[n]->set_val(r_vec[n]->getVal());
@@ -431,9 +437,11 @@ namespace ch {
     // Create a backup copy of the current parameter values
     auto backup = GetParameters();
 
-    // Calling randomizePars() ensures that the RooArgList of sampled parameters
-    // is already created within the RooFitResult
-    RooArgList const& rands = fit.randomizePars();
+    // The parameters are sampled as with fit.randomizePars(), see FitResultSampler.
+    // Every sample that is drawn is used: the first one is that of the first
+    // iteration below
+    FitResultSampler sampler(fit);
+    RooArgList const& rands = sampler.Parameters();
 
     // Now create two aligned vectors of the RooRealVar parameters and the
     // corresponding ch::Parameter pointers
@@ -448,7 +456,7 @@ namespace ch {
     // Main loop through n_samples
     for (unsigned i = 0; i < n_samples; ++i) {
       // Randomise and update values
-      fit.randomizePars();
+      sampler.Sample();
       for (int n = 0; n < n_pars; ++n) {
         if (p_vec[n])
           p_vec[n]->set_val(r_vec[n]->getVal());
@@ -495,9 +503,11 @@ namespace ch {
     }
     auto backup = GetParameters();
 
-    // Calling randomizePars() ensures that the RooArgList of sampled parameters
-    // is already created within the RooFitResult
-    RooArgList const& rands = fit.randomizePars();
+    // The parameters are sampled as with fit.randomizePars(), see FitResultSampler.
+    // Every sample that is drawn is used: the first one is that of the first
+    // iteration below
+    FitResultSampler sampler(fit);
+    RooArgList const& rands = sampler.Parameters();
 
     // Now create two aligned vectors of the RooRealVar parameters and the
     // corresponding ch::Parameter pointers
@@ -512,7 +522,7 @@ namespace ch {
     // Main loop through n_samples
     for (unsigned rnd = 0; rnd < n_samples; ++rnd) {
       // Randomise and update values
-      fit.randomizePars();
+      sampler.Sample();
       for (int n = 0; n < n_pars; ++n) {
         if (p_vec[n])
           p_vec[n]->set_val(r_vec[n]->getVal());

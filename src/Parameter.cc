@@ -29,6 +29,7 @@ namespace ch {
     swap(first.frozen_, second.frozen_);
     swap(first.err_from_ws_, second.err_from_ws_);
     swap(first.vars_, second.vars_);
+    swap(first.var_ranges_, second.var_ranges_);
     swap(first.groups_, second.groups_);
   }
 
@@ -42,6 +43,7 @@ namespace ch {
         frozen_(other.frozen_),
         err_from_ws_(other.err_from_ws_),
         vars_(other.vars_),
+        var_ranges_(other.var_ranges_),
         groups_(other.groups_) {}
 
   Parameter::Parameter(Parameter&& other)

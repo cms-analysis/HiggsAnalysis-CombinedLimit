@@ -13,6 +13,7 @@
 #include "TGraph.h"
 #include "RooFitResult.h"
 #include "RooArgSet.h"
+#include "HiggsAnalysis/CombinedLimit/interface/FitResultSampler.h"
 #include "HiggsAnalysis/CombinedLimit/interface/CombineHarvester/Parameter.h"
 #include "HiggsAnalysis/CombinedLimit/interface/CombineHarvester/Systematic.h"
 #include "HiggsAnalysis/CombinedLimit/interface/CombineHarvester/Process.h"
