@@ -310,6 +310,14 @@ ADD_COMBINE_TEST(cmshistfunc_shapeN
     "combine -M MultiDimFit ws_template-analysis-shapeN.root --algo singles  --setParameterRanges r=-5,5"
 )
 
+# Template analysis with a shapeU systematic, from the model building tutorial
+ADD_COMBINE_TEST(cmshistfunc_shapeU
+  T2W_COMMAND
+    text2workspace.py ${REPO}/data/tutorials/model_building_2024/control_regions/htt_tt_9_13TeV.txt -o ws_template-analysis-shapeU.root --mass 200
+  COMBINE_COMMANDS
+    "combine -M MultiDimFit ws_template-analysis-shapeU.root --algo singles  --setParameterRanges r=-5,5"
+)
+
 # Template analysis CMSHistSum
 ADD_COMBINE_TEST(cmshistsum
   T2W_COMMAND
@@ -485,7 +493,10 @@ COMBINE_ADD_TEST(combineharvester-validate-datacards
 # name, a datacard, a mass and the options of text2workspace.py, if any: those
 # with --use-histsum make a CMSHistSum, with or without the wrappers of the
 # processes. The shapeN datacard has a bin with a yield of 0.08 +- 0.29, whose
-# uncertainty is only stable with more samples than the default 1000.
+# uncertainty is only stable with more samples than the default 1000. For the
+# RooParametricHist datacard, with extArg lines and rateParam formulas, only
+# the contents are compared: the covariance matrix of its fit is forced
+# positive-definite, and FitDiagnostics then writes no uncertainties.
 foreach(case
     "cmshistfunc data/ci/template-analysis_shapeInterp.txt 200"
     "parametric data/tutorials/CAT23001/datacard-3-parametric-analysis.txt 125"
@@ -496,6 +507,8 @@ foreach(case
     "cmshistsum_no_wrappers data/ci/template-analysis_shape_autoMCStats.txt 125 --for-fits --no-wrappers --use-histsum"
     "shapeN data/ci/template-analysis_shapeNInterp.txt 200 --samples=5000"
     "cmshistsum_shapeN data/ci/template-analysis_shapeNInterp.txt 200 --samples=5000 --for-fits --no-wrappers --use-histsum"
+    "lnU data/ci/counting_lnU.txt 125"
+    "parametric_hist data/ci/datacard_RooParametricHist.txt 125 --contents-only"
 )
     separate_arguments(case)
     list(GET case 0 name)
@@ -693,6 +706,7 @@ foreach(card
     data/ci/templ_datacard_largeYields.txt
     data/ci/datacard_RooParametricHist.txt
     data/ci/template-analysis_shape_autoMCStats.txt
+    data/ci/counting_lnU.txt
 )
     get_filename_component(name ${card} NAME)
     string(REGEX REPLACE "\\.txt$" "" name ${name})
@@ -731,6 +745,12 @@ COMBINE_ADD_TEST(ch-write-template-analysis_shapeNInterp
     COMMAND ${ch_roundtrip} --mass=200 ${REPO}/data/ci/template-analysis_shapeNInterp.txt ch_cards/template-analysis_shapeNInterp.txt
     WORKING_DIR ${ch_dir}
     FIXTURES_SETUP ch-card-template-analysis_shapeNInterp
+    LABELS CHRoundTrip
+)
+COMBINE_ADD_TEST(ch-write-template-analysis_shapeU
+    COMMAND ${ch_roundtrip} --mass=200 ${REPO}/data/tutorials/model_building_2024/control_regions/htt_tt_9_13TeV.txt ch_cards/template-analysis_shapeU.txt
+    WORKING_DIR ${ch_dir}
+    FIXTURES_SETUP ch-card-template-analysis_shapeU
     LABELS CHRoundTrip
 )
 COMBINE_ADD_TEST(ch-write-htt_multiple_regions
@@ -897,6 +917,38 @@ COMBINE_ADD_TEST(cmshistfunc_shapeN-ch
     COMMAND bash -c "combine -M MultiDimFit ws_template-analysis-shapeN.root --algo singles  --setParameterRanges r=-5,5"
     FIXTURES_REQUIRED cmshistfunc_shapeN-ch
     CHECKOUT OUTPUT cmshistfunc_shapeN-ch.out OUTREF ${CMAKE_CURRENT_SOURCE_DIR}/references/cmshistfunc_shapeN.out
+    WORKING_DIR ${ch_dir}
+    LABELS CHRoundTrip
+)
+
+COMBINE_ADD_TEST(cmshistfunc_shapeU-ch-text2workspace
+    COMMAND text2workspace.py ch_cards/template-analysis_shapeU.txt -o ws_template-analysis-shapeU.root --mass 200
+    WORKING_DIR ${ch_dir}
+    FIXTURES_SETUP cmshistfunc_shapeU-ch
+    FIXTURES_REQUIRED ch-card-template-analysis_shapeU
+    LABELS CHRoundTrip
+)
+COMBINE_ADD_TEST(cmshistfunc_shapeU-ch
+    COMMAND bash -c "combine -M MultiDimFit ws_template-analysis-shapeU.root --algo singles  --setParameterRanges r=-5,5"
+    FIXTURES_REQUIRED cmshistfunc_shapeU-ch
+    CHECKOUT OUTPUT cmshistfunc_shapeU-ch.out OUTREF ${CMAKE_CURRENT_SOURCE_DIR}/references/cmshistfunc_shapeU.out
+    WORKING_DIR ${ch_dir}
+    LABELS CHRoundTrip
+)
+
+# lnU, gmN and shapes * * FAKE
+COMBINE_ADD_TEST(fitdiagnostics_prefit_nuisances-ch-text2workspace
+    COMMAND text2workspace.py ch_cards/counting_lnU.txt -o ws_counting_lnU.root
+    WORKING_DIR ${ch_dir}
+    FIXTURES_SETUP fitdiagnostics_prefit_nuisances-ch
+    FIXTURES_REQUIRED ch-card-counting_lnU
+    LABELS CHRoundTrip
+)
+COMBINE_ADD_TEST(fitdiagnostics_prefit_nuisances-ch
+    COMMAND bash -c "combine -M FitDiagnostics ws_counting_lnU.root -n _counting_lnU && python3 ${REPO}/test/checkPrefitNuisances.py fitDiagnostics_counting_lnU.root lumi=1 bkg2N=4 bkgU=0"
+    FIXTURES_REQUIRED fitdiagnostics_prefit_nuisances-ch
+    CHECKOUT OUTPUT fitdiagnostics_prefit_nuisances-ch.out OUTREF ${CMAKE_CURRENT_SOURCE_DIR}/references/fitdiagnostics_prefit_nuisances.out
+    DIFFCMD python3 ${CMAKE_CURRENT_SOURCE_DIR}/numdiff.py --rtol 0.01
     WORKING_DIR ${ch_dir}
     LABELS CHRoundTrip
 )
