@@ -3,6 +3,7 @@
 #include "boost/format.hpp"
 #include "TSystem.h"
 #include "TH2F.h"
+#include "RooRandom.h"
 #include "HiggsAnalysis/CombinedLimit/interface/CombineHarvester/CombineHarvester.h"
 #include "HiggsAnalysis/CombinedLimit/interface/CombineHarvester/ParseCombineWorkspace.h"
 #include "HiggsAnalysis/CombinedLimit/interface/CombineHarvester/TFileIO.h"
@@ -40,6 +41,7 @@ int main(int argc, char* argv[]) {
   string output = "";
   bool factors = false;
   unsigned samples = 500;
+  unsigned seed = 0;
   std::string freeze_arg = "";
   bool covariance = false;
   string data = "data_obs";
@@ -73,6 +75,10 @@ int main(int argc, char* argv[]) {
       "samples",
       po::value<unsigned>(&samples)->default_value(samples),
       "Number of samples to make in each evaluate call")(
+      "seed",
+      po::value<unsigned>(&seed),
+      "Seed of the random numbers of the sampling. 0 gives a different seed in each run. Without this option, the "
+      "seed is the default of ROOT's RooRandom, the same in each run")(
       "print",
       po::value<bool>(&factors)->default_value(factors)->implicit_value(true),
       "Print tables of background shifts and relative uncertainties")(
@@ -109,6 +115,10 @@ int main(int argc, char* argv[]) {
   // Parse the main config options
   po::store(po::command_line_parser(argc, argv).options(config).run(), vm);
   po::notify(vm);
+
+  if (vm.count("seed")) {
+    RooRandom::randomGenerator()->SetSeed(seed);
+  }
 
   if (sampling) {
     std::cout << "WARNING: the default behaviour of PostFitShapesFromWorkspace is to use the covariance matrix "
