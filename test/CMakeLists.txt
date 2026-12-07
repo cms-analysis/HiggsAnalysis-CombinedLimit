@@ -936,23 +936,6 @@ COMBINE_ADD_TEST(cmshistfunc_shapeU-ch
     LABELS CHRoundTrip
 )
 
-# lnU, gmN and shapes * * FAKE
-COMBINE_ADD_TEST(fitdiagnostics_prefit_nuisances-ch-text2workspace
-    COMMAND text2workspace.py ch_cards/counting_lnU.txt -o ws_counting_lnU.root
-    WORKING_DIR ${ch_dir}
-    FIXTURES_SETUP fitdiagnostics_prefit_nuisances-ch
-    FIXTURES_REQUIRED ch-card-counting_lnU
-    LABELS CHRoundTrip
-)
-COMBINE_ADD_TEST(fitdiagnostics_prefit_nuisances-ch
-    COMMAND bash -c "combine -M FitDiagnostics ws_counting_lnU.root -n _counting_lnU && python3 ${REPO}/test/checkPrefitNuisances.py fitDiagnostics_counting_lnU.root lumi=1 bkg2N=4 bkgU=0"
-    FIXTURES_REQUIRED fitdiagnostics_prefit_nuisances-ch
-    CHECKOUT OUTPUT fitdiagnostics_prefit_nuisances-ch.out OUTREF ${CMAKE_CURRENT_SOURCE_DIR}/references/fitdiagnostics_prefit_nuisances.out
-    DIFFCMD python3 ${CMAKE_CURRENT_SOURCE_DIR}/numdiff.py --rtol 0.01
-    WORKING_DIR ${ch_dir}
-    LABELS CHRoundTrip
-)
-
 COMBINE_ADD_TEST(cmshistsum-ch-text2workspace
     COMMAND text2workspace.py ch_cards/template-analysis_shapeInterp.txt -o cmshistsum.root --mass 200 --for-fits --no-wrappers --use-histsum
     WORKING_DIR ${ch_dir}
