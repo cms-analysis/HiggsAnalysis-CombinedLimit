@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check the shapes of PostFitShapesFromWorkspace against FitDiagnostics.
 
-Usage: test_postfitshapes.py CARD MASS [--samples=N] [TEXT2WORKSPACE_ARGS ...]
+Usage: test_postfitshapes.py CARD MASS [--samples=N | --contents-only] [TEXT2WORKSPACE_ARGS ...]
 
 The workspace of CARD is fitted with FitDiagnostics --saveShapes, and
 PostFitShapesFromWorkspace makes the pre- and post-fit shapes from the same
@@ -15,8 +15,17 @@ the parameters in quadrature, while FitDiagnostics samples them.
 
 More samples are needed for a datacard with a bin whose yield is much smaller
 than its uncertainty: the sampled yields then have a long tail, and their RMS
-in 1000 samples depends on a few of them."""
+in 1000 samples depends on a few of them. With --contents-only, neither
+program samples and only the contents are compared: FitDiagnostics doesn't
+sample a fit whose covariance matrix had to be forced positive-definite, and
+writes zero uncertainties.
 
+A gzipped CARD is unzipped first, as CombineHarvester can't read it. The files
+that its shapes and extArg lines name with a relative path are linked into the
+directory where the programs run: combine opens the files of extArg lines from
+there."""
+
+import gzip
 import os
 import subprocess
 import sys
@@ -41,8 +50,11 @@ TOTALS = {"TotalProcs": "total", "TotalBkg": "total_background", "TotalSig": "to
 card, mass = sys.argv[1], sys.argv[2]
 t2w_args = sys.argv[3:]
 nsamples = NSAMPLES
+contents_only = False
 if t2w_args and t2w_args[0].startswith("--samples="):
     nsamples = int(t2w_args.pop(0).split("=")[1])
+elif t2w_args and t2w_args[0] == "--contents-only":
+    contents_only = bool(t2w_args.pop(0))
 failures = []
 
 
@@ -55,6 +67,31 @@ def run(cmd, cwd):
     res = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
     if res.returncode != 0:
         sys.exit(f"{' '.join(cmd)} failed:\n{res.stdout[-3000:]}")
+
+
+def prepare(card, tmp):
+    """Return the datacard to use, and link the files it names into tmp"""
+    card_dir = os.path.dirname(card)
+    if card.endswith(".gz"):
+        unzipped = os.path.join(tmp, os.path.basename(card)[: -len(".gz")])
+        with gzip.open(card, "rt") as fin, open(unzipped, "w") as fout:
+            fout.write(fin.read())
+        card = unzipped
+    files = set()
+    with open(card) as f:
+        for line in f:
+            words = line.split()
+            if len(words) >= 4 and words[0] == "shapes" and words[3] != "FAKE":
+                files.add(words[3])
+            elif len(words) >= 3 and words[1] == "extArg" and ".root:" in words[2]:
+                files.add(words[2].split(":")[0])
+    for name in files:
+        src = os.path.join(card_dir, name)
+        dst = os.path.join(tmp, name)
+        if not os.path.isabs(name) and "$" not in name and os.path.exists(src) and not os.path.exists(dst):
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            os.symlink(src, dst)
+    return card
 
 
 def contents(h, per_width):
@@ -105,10 +142,16 @@ def check_channel(fd_chan, pf_dir, name, stage, sums):
         if not h:
             check(False, f"no histogram {name}/{proc}")
             continue
-        ref_vals, ref_errs = contents(fd_chan.Get(TOTALS.get(proc, proc)), True)
         vals, errs = contents(h, False)
+        ref = fd_chan.Get(TOTALS.get(proc, proc))
+        if ref:
+            ref_vals, ref_errs = contents(ref, True)
+        else:
+            # FitDiagnostics writes no total_signal for a channel without signal
+            check(proc in TOTALS, f"no histogram {name}/{proc} in FitDiagnostics")
+            ref_vals, ref_errs = [0.0] * len(vals), [0.0] * len(vals)
         compare(f"{name}/{proc}", ref_vals, vals, RTOL_CONTENT, atol)
-        if stage == "postfit":
+        if stage == "postfit" and not contents_only:
             compare(f"{name}/{proc} uncertainty", ref_errs, errs, RTOL_POSTFIT_ERROR, 1e-3 * max(ref_errs) + 10 * atol)
         if proc in TOTALS:
             sums[proc] = sums.get(proc, 0.0) + sum(vals)
@@ -122,10 +165,12 @@ card = os.path.abspath(card)
 # Everything runs in a temporary directory, as combine writes its outputs to
 # the working directory
 with tempfile.TemporaryDirectory() as tmp:
+    card = prepare(card, tmp)
     run(["text2workspace.py", card, "-o", "ws.root", "-m", mass] + t2w_args, tmp)
-    run(["combine", "-M", "FitDiagnostics", "ws.root", "-m", mass, "--saveShapes", "--saveWithUncertainties", "--numToysForShapes", str(nsamples)], tmp)
+    fd_cmd = ["combine", "-M", "FitDiagnostics", "ws.root", "-m", mass, "--saveShapes"]
+    run(fd_cmd + ([] if contents_only else ["--saveWithUncertainties", "--numToysForShapes", str(nsamples)]), tmp)
     pfs = ["PostFitShapesFromWorkspace", "-w", "ws.root", "-d", card, "-m", mass, "-o", "shapes.root", "-f", "fitDiagnosticsTest.root:fit_s"]
-    run(pfs + ["--postfit", "--total-shapes", "--samples", str(nsamples)], tmp)
+    run(pfs + ["--postfit", "--total-shapes"] + (["--no-sampling"] if contents_only else ["--samples", str(nsamples)]), tmp)
     fd = ROOT.TFile.Open(os.path.join(tmp, "fitDiagnosticsTest.root"))
     pf = ROOT.TFile.Open(os.path.join(tmp, "shapes.root"))
 
