@@ -123,14 +123,14 @@ def addDatacardParserOptions(parser):
     parser.add_option(
         "--no-wrappers",
         dest="noHistFuncWrappers",
-        default=False,
+        default=True,
         action="store_true",
         help="Do not create and save the CMSHistFuncWrapper objects for autoMCStats-based models (saves time)",
     )
     parser.add_option(
         "--use-histsum",
         dest="useCMSHistSum",
-        default=False,
+        default=True,
         action="store_true",
         help="Use memory-optimized CMSHistSum instead of CMSHistErrorPropagator",
     )

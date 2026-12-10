@@ -19,7 +19,7 @@
 
 #define HFVERBOSE 0
 
-bool CMSHistSum::enable_fast_vertical_ = false;
+bool CMSHistSum::enable_fast_vertical_ = true;
 
 CMSHistSum::CMSHistSum() : initialized_(false), fast_mode_(0) {}
 

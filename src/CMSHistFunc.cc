@@ -16,7 +16,7 @@
 
 #define HFVERBOSE 0
 
-bool CMSHistFunc::enable_fast_vertical_ = false;
+bool CMSHistFunc::enable_fast_vertical_ = true;
 
 CMSHistFunc::CMSHistFunc() {
   morph_strategy_ = 0;
