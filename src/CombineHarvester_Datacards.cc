@@ -1,5 +1,6 @@
 #include "HiggsAnalysis/CombinedLimit/interface/CombineHarvester/CombineHarvester.h"
 #include <cmath>
+#include <cstdlib>
 #include <vector>
 #include <map>
 #include <string>
@@ -30,6 +31,20 @@
 #include "HiggsAnalysis/CombinedLimit/interface/CombineHarvester/TFileIO.h"
 #include "HiggsAnalysis/CombinedLimit/interface/CombineHarvester/Algorithm.h"
 #include "HiggsAnalysis/CombinedLimit/interface/CombineHarvester/zstr.hpp"
+
+namespace {
+  // The shortest form of x with at least 6 significant digits that reads back
+  // as x
+  std::string FormatExact(double x) {
+    for (int prec = 6; prec < 17; ++prec) {
+      std::string str = (boost::format("%." + std::to_string(prec) + "g") % x).str();
+      if (std::strtod(str.c_str(), nullptr) == x)
+        return str;
+    }
+    return (boost::format("%.17g") % x).str();
+  }
+}  // namespace
+
 namespace ch {
 
   // Bug fix for RooConstVar CompatibilityA
@@ -297,7 +312,8 @@ namespace ch {
             auto name_and_id = process_name_and_id(i, p);
             proc->set_signal(name_and_id.second <= 0);
             proc->set_process(name_and_id.first);
-            proc->set_rate(boost::lexical_cast<double>(words[i][p]));
+            double card_rate = boost::lexical_cast<double>(words[i][p]);
+            proc->set_rate(card_rate);
             proc->set_analysis(analysis);
             proc->set_era(era);
             proc->set_channel(channel);
@@ -305,6 +321,12 @@ namespace ch {
             proc->set_mass(mass);
 
             LoadShapes(proc.get(), hist_mapping);
+            // LoadShapes sets the rate to the integral of a TH1 or RooDataHist
+            // shape. As in combine, that is the rate only for -1 in the rate
+            // line: otherwise the rate line is used, which can differ from the
+            // integral, e.g. when it's rounded
+            if (card_rate != -1.)
+              proc->set_rate(card_rate);
 
             procs_.push_back(proc);
           }
@@ -1081,7 +1103,7 @@ namespace ch {
 
     txt_file << format("%-" + sys_str_long + "s") % "rate";
     for (auto const& proc : procs_) {
-      txt_file << format("%-" + getProcLen(proc) + ".6g ") % proc->no_norm_rate();
+      txt_file << format("%-" + getProcLen(proc) + "s ") % FormatExact(proc->no_norm_rate());
     }
     txt_file << "\n";
     txt_file << dashes << "\n";

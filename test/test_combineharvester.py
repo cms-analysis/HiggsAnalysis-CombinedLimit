@@ -18,7 +18,8 @@ assert set(cb.cp().signals().process_set()) == {"ggH", "bbH"}
 assert set(cb.cp().backgrounds().process_set()) == {"ZL", "TTT", "VVT", "ZTT", "jetFakes"}
 assert abs(cb.GetObservedRate() - 3416.0) < 1e-6
 bkg_rate = cb.cp().backgrounds().GetRate()
-assert abs(bkg_rate - 3608.6656) < 1e-3, bkg_rate
+# The sum of the rate line, as in combine, not of the shape integrals (3608.6656)
+assert abs(bkg_rate - 3608.6693) < 1e-3, bkg_rate
 
 # Add a systematic with the python-only AddSyst implementation
 cb.cp().signals().AddSyst(cb, "test_syst", "lnN", ch.SystMap()(1.05))
