@@ -1,6 +1,8 @@
 #include "HiggsAnalysis/CombinedLimit/interface/CombineHarvester/CombineHarvester.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <limits>
 #include <vector>
 #include <map>
 #include <string>
@@ -1334,40 +1336,74 @@ namespace ch {
 
     if (wspaces_.count("_rateParams")) {
       RooWorkspace* rp_ws = wspaces_.at("_rateParams").get();
-      RooArgSet vars = rp_ws->allVars();
-      for (RooAbsArg* v : vars) {
-        RooRealVar* y = dynamic_cast<RooRealVar*>(v);
-        if (y && y->getAttribute("extArg") && all_fn_param_args.count(std::string(y->GetName()))) {
-          if (!params_.count(y->GetName()) && y->getStringAttribute("wspSource")) {
-            std::vector<std::string> tokens;
-            boost::split(tokens, y->getStringAttribute("wspSource"), boost::is_any_of(":"));
-            std::string wsp_name_extArg = tokens[1];
-            y->setStringAttribute("wspSource", (std::string(root_file.GetName()) + ":" + tokens[1]).c_str());
-            txt_file << format("%-" + sys_str_short + "s %-10s %-20s\n") % y->GetName() % "extArg" %
-                            std::string(y->getStringAttribute("wspSource"));
-
-          } else {
-            Parameter const* p = params_.at(y->GetName()).get();
-            txt_file << format("%-" + sys_str_short + "s %-10s %g") % y->GetName() % "extArg" % p->val();
-            if (p->range_d() != std::numeric_limits<double>::lowest() &&
-                p->range_u() != std::numeric_limits<double>::max()) {
-              txt_file << format(" [%.4g,%.4g]") % p->range_d() % p->range_u();
-            }
-            txt_file << "\n";
-            if (p->frozen()) {
-              frozen_params.insert(p->name());
-            }
-          }
-        }
+      // The names of everything the model in this card depends on: the pdfs
+      // and normalisations of the processes and the rateParams
+      std::set<std::string> model_nodes;
+      auto add_nodes = [&](RooAbsArg const* top) {
+        RooArgSet nodes;
+        top->treeNodeServerList(&nodes);
+        for (RooAbsArg* node : nodes)
+          model_nodes.insert(node->GetName());
+      };
+      for (auto const& proc : procs_) {
+        if (proc->pdf())
+          add_nodes(proc->pdf());
+        if (proc->norm())
+          add_nodes(proc->norm());
       }
-      RooArgSet funcs = rp_ws->allFunctions();
-      for (RooAbsArg* v : funcs) {
-        RooAbsReal* y = dynamic_cast<RooAbsReal*>(v);
-        if (y && y->getAttribute("extArg") && y->getStringAttribute("wspSource") &&
-            all_fn_param_args.count(std::string(y->GetName()))) {
-          txt_file << format("%-" + sys_str_short + "s %-10s %-20s\n") % y->GetName() % "extArg" %
-                          std::string(y->getStringAttribute("wspSource"));
-          continue;
+      for (auto const& rp : floating_params) {
+        if (RooAbsArg const* arg = rp_ws->arg(rp[0].c_str()))
+          add_nodes(arg);
+      }
+      // An extArg line is written for each object of an extArg line that the
+      // model depends on, in the order of the input datacards: text2workspace
+      // imports the extArgs before the shapes, which sets the order of the
+      // parameters in the fit
+      std::vector<RooAbsArg*> ext_args;
+      for (RooAbsArg* arg : rp_ws->components()) {
+        if (arg->getAttribute("extArg") && model_nodes.count(arg->GetName()) &&
+            (dynamic_cast<RooRealVar*>(arg) || arg->getStringAttribute("wspSource")))
+          ext_args.push_back(arg);
+      }
+      auto ext_arg_index = [](RooAbsArg const* arg) {
+        char const* index = arg->getStringAttribute("extArgIndex");
+        return index ? std::stoul(index) : std::numeric_limits<unsigned long>::max();
+      };
+      std::stable_sort(ext_args.begin(), ext_args.end(), [&](RooAbsArg const* a, RooAbsArg const* b) {
+        return ext_arg_index(a) < ext_arg_index(b);
+      });
+      for (RooAbsArg* arg : ext_args) {
+        std::string name = arg->GetName();
+        if (arg->getStringAttribute("wspSource")) {
+          // Read from the output file if one of the workspaces written to it
+          // has the object, preferably the workspace of the input datacard
+          std::vector<std::string> tokens;
+          boost::split(tokens, arg->getStringAttribute("wspSource"), boost::is_any_of(":"));
+          std::string wsp = tokens.size() >= 2 && used_wsps.count(tokens[1]) ? tokens[1] : "";
+          for (auto const& it : wspaces_) {
+            if (!wsp.empty())
+              break;
+            if (used_wsps.count(it.second->GetName()) && it.second->arg(name.c_str()))
+              wsp = it.second->GetName();
+          }
+          if (!wsp.empty())
+            arg->setStringAttribute("wspSource", (std::string(root_file.GetName()) + ":" + wsp).c_str());
+          txt_file << format("%-" + sys_str_short + "s %-10s %-20s\n") % name % "extArg" %
+                          std::string(arg->getStringAttribute("wspSource"));
+          if (params_.count(name) && params_.at(name)->frozen()) {
+            frozen_params.insert(name);
+          }
+        } else {
+          Parameter const* p = params_.at(name).get();
+          txt_file << format("%-" + sys_str_short + "s %-10s %s") % name % "extArg" % FormatExact(p->val());
+          if (p->range_d() != std::numeric_limits<double>::lowest() &&
+              p->range_u() != std::numeric_limits<double>::max()) {
+            txt_file << format(" [%.4g,%.4g]") % p->range_d() % p->range_u();
+          }
+          txt_file << "\n";
+          if (p->frozen()) {
+            frozen_params.insert(p->name());
+          }
         }
       }
     }

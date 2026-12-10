@@ -12,6 +12,22 @@
 #include "HiggsAnalysis/CombinedLimit/interface/CombineHarvester/Logging.h"
 #include "HiggsAnalysis/CombinedLimit/interface/CombineHarvester/TFileIO.h"
 
+namespace {
+  // Marks an object given by an extArg line, and numbers the extArg lines in
+  // the order they are read, which is the order WriteDatacard writes them in
+  void MarkExtArg(RooWorkspace* ws, RooAbsArg* arg) {
+    if (arg->getAttribute("extArg"))
+      return;
+    unsigned n_ext_args = 0;
+    for (RooAbsArg* other : ws->components()) {
+      if (other->getAttribute("extArg"))
+        ++n_ext_args;
+    }
+    arg->setAttribute("extArg");
+    arg->setStringAttribute("extArgIndex", std::to_string(n_ext_args).c_str());
+  }
+}  // namespace
+
 namespace ch {
 
   CombineHarvester::CombineHarvester() : verbosity_(0), log_(&(std::cout)) {
@@ -862,7 +878,7 @@ namespace ch {
       FNLOGC(log(), verbosity_ > 1) << "Reusing existing RooRealVar for rateParam: " << name << "\n";
     }
     if (is_ext_arg)
-      var->setAttribute("extArg");
+      MarkExtArg(ws, var);
     Parameter* param = nullptr;
     if (!params_.count(name)) {
       params_[name] = std::make_shared<Parameter>(Parameter());
@@ -923,7 +939,7 @@ namespace ch {
     ws->import((obj + ":" + name).c_str(), RooFit::RecycleConflictNodes());
     ws->arg(name.c_str())->setStringAttribute("wspSource", obj.c_str());
     if (is_ext_arg)
-      ws->arg(name.c_str())->setAttribute("extArg");
+      MarkExtArg(ws, ws->arg(name.c_str()));
   }
 
   bool CombineHarvester::SetupRateParamWspObjFromWsStore(
@@ -954,7 +970,7 @@ namespace ch {
     if (warg && !ws->arg(name.c_str())) {
       ws->import(*warg, RooFit::RecycleConflictNodes());
       ws->arg(name.c_str())->setStringAttribute("wspSource", obj.c_str());
-      ws->arg(name.c_str())->setAttribute("extArg");
+      MarkExtArg(ws, ws->arg(name.c_str()));
       found_arg_in_ws = true;
     }
     return found_arg_in_ws;
