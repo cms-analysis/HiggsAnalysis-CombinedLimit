@@ -1110,18 +1110,36 @@ namespace ch {
     txt_file << "\n";
     txt_file << dashes << "\n";
 
+    // The nuisance lines are written in the order of the input datacards,
+    // i.e. the order in which their names first appear in systs_, and the
+    // others after them. text2workspace creates the nuisance parameters, their
+    // global observables and constraint terms in the order of the lines, which
+    // sets the order of the terms in the likelihood
+    std::map<std::string, std::size_t> syst_order;
+    for (auto const& syst : systs_) {
+      std::size_t index = syst_order.size();
+      syst_order.emplace(syst->name(), index);
+    }
+    std::vector<std::pair<std::size_t, std::string>> nuisance_lines;
+    auto add_nuisance_line = [&](std::string const& name, std::string const& line) {
+      auto it = syst_order.find(name);
+      nuisance_lines.emplace_back(it != syst_order.end() ? it->second : syst_order.size(), line);
+    };
+
     // Need to write parameters here that feature both in the list of pdf
     // dependents and sys_set.
     for (auto par : params_) {
       Parameter const* p = par.second.get();
       if (p->err_d() != 0.0 && p->err_u() != 0.0 && all_dependents_pars.count(p->name()) && sys_set.count(p->name())) {
-        txt_file << format((format("%%-%is param %%g %%g") % sys_str_len).str()) % p->name() % p->val() %
-                        ((p->err_u() - p->err_d()) / 2.0);
+        std::ostringstream out;
+        out << format((format("%%-%is param %%g %%g") % sys_str_len).str()) % p->name() % p->val() %
+                   ((p->err_u() - p->err_d()) / 2.0);
         if (p->range_d() != std::numeric_limits<double>::lowest() &&
             p->range_u() != std::numeric_limits<double>::max()) {
-          txt_file << format(" [%.4g,%.4g]") % p->range_d() % p->range_u();
+          out << format(" [%.4g,%.4g]") % p->range_d() % p->range_u();
         }
-        txt_file << "\n";
+        out << "\n";
+        add_nuisance_line(p->name(), out.str());
       }
     }
 
@@ -1131,21 +1149,25 @@ namespace ch {
       Parameter const* p = par.second.get();
       if (p->err_d() != 0.0 && p->err_u() != 0.0 && param_set.count(p->name()) && !sys_set.count(p->name()) &&
           !rateparam_set.count(p->name())) {
-        txt_file << format((format("%%-%is param %%g %%g") % sys_str_len).str()) % p->name() % p->val() %
-                        ((p->err_u() - p->err_d()) / 2.0);
+        std::ostringstream out;
+        out << format((format("%%-%is param %%g %%g") % sys_str_len).str()) % p->name() % p->val() %
+                   ((p->err_u() - p->err_d()) / 2.0);
         if (p->range_d() != std::numeric_limits<double>::lowest() &&
             p->range_u() != std::numeric_limits<double>::max()) {
-          txt_file << format(" [%.4g,%.4g]") % p->range_d() % p->range_u();
+          out << format(" [%.4g,%.4g]") % p->range_d() % p->range_u();
         }
-        txt_file << "\n";
+        out << "\n";
+        add_nuisance_line(p->name(), out.str());
       }
     }
 
     // Write members of syst collection here that feature in both param set and rateParam set (constraint on rateParam term)
     for (auto syst : systs_) {
       if (syst->type() == "param" && param_set.count(syst->name()) && rateparam_set.count(syst->name())) {
-        txt_file << format((format("%%-%is param %%s") % sys_str_len).str()) % syst->name() % syst->param_str_ext();
-        txt_file << "\n";
+        std::ostringstream out;
+        out << format((format("%%-%is param %%s") % sys_str_len).str()) % syst->name() % syst->param_str_ext();
+        out << "\n";
+        add_nuisance_line(syst->name(), out.str());
       }
     }
 
@@ -1162,6 +1184,7 @@ namespace ch {
       int gmN_events = 0;
       if (param_set.count(sys))
         continue;
+      std::ostringstream out;
       for (unsigned p = 0; p < procs_.size(); ++p) {
         line[p + 2] = "-";
         for (unsigned n = 0; n < proc_sys_map[p].size(); ++n) {
@@ -1245,11 +1268,17 @@ namespace ch {
       } else {
         throw std::runtime_error(FNERROR("Systematic type could not be deduced"));
       }
-      txt_file << format("%-" + sys_str_short + "s %-7s ") % line[0] % line[1];
+      out << format("%-" + sys_str_short + "s %-7s ") % line[0] % line[1];
       for (unsigned p = 0; p < procs_.size(); ++p) {
-        txt_file << format("%-" + getProcLen(procs_[p]) + "s ") % line[p + 2];
+        out << format("%-" + getProcLen(procs_[p]) + "s ") % line[p + 2];
       }
-      txt_file << "\n";
+      out << "\n";
+      add_nuisance_line(sys, out.str());
+    }
+    std::stable_sort(
+        nuisance_lines.begin(), nuisance_lines.end(), [](auto const& x, auto const& y) { return x.first < y.first; });
+    for (auto const& line : nuisance_lines) {
+      txt_file << line.second;
     }
     // write param line for any parameter which has a non-zero error
     // and which doesn't appear in list of nuisances
