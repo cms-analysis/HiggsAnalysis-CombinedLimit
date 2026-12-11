@@ -249,7 +249,7 @@ endif()
 # Template analysis CMSHistFunc
 ADD_COMBINE_TEST(cmshistfunc
   T2W_COMMAND
-    text2workspace.py ${REPO}/data/ci/template-analysis_shapeInterp.txt -o ws_template-analysis.root --mass 200
+    text2workspace.py ${REPO}/data/ci/template-analysis_shapeInterp.txt -o ws_template-analysis.root --mass 200 --use-hist-error-prop
   COMBINE_COMMANDS
     "combine -M MultiDimFit ws_template-analysis.root --algo singles  --setParameterRanges r=-5,5"
 )
@@ -292,7 +292,7 @@ ADD_COMBINE_TEST(cmshistfunc_channel_masks
 # Template analysis CMSHistFunc shapeN
 ADD_COMBINE_TEST(cmshistfunc_shapeN
   T2W_COMMAND
-    text2workspace.py ${REPO}/data/ci/template-analysis_shapeNInterp.txt -o ws_template-analysis-shapeN.root --mass 200
+    text2workspace.py ${REPO}/data/ci/template-analysis_shapeNInterp.txt -o ws_template-analysis-shapeN.root --mass 200 --use-hist-error-prop
   COMBINE_COMMANDS
     "combine -M MultiDimFit ws_template-analysis-shapeN.root --algo singles  --setParameterRanges r=-5,5"
 )
@@ -316,7 +316,7 @@ ADD_COMBINE_TEST(cmshistsum_shapeN
 # Template analysis with large integrals
 ADD_COMBINE_TEST(template_analysis_large_integrals
   T2W_COMMAND
-    text2workspace.py ${REPO}/data/ci/templ_datacard_largeYields.txt -o template_analysis_large_integrals.root
+    text2workspace.py ${REPO}/data/ci/templ_datacard_largeYields.txt -o template_analysis_large_integrals.root --use-hist-error-prop
   COMBINE_COMMANDS
     "combine -M MultiDimFit template_analysis_large_integrals.root --algo singles  --setParameterRanges r=-5,5"
 )
@@ -353,7 +353,7 @@ ADD_COMBINE_TEST(cmshistsum_channel_masks
 # of the same datacard must agree: the content and uncertainty of every bin of
 # every process, pre-fit and after the background-only and s+b fits.
 COMBINE_ADD_TEST(cmshistsum_vs_cmshistfunc_fitdiagnostics-text2workspace
-    COMMAND bash -c "text2workspace.py ${REPO}/data/ci/template-analysis_shapeInterp.txt -o fitdiag_cmshistfunc.root --mass 200 && text2workspace.py ${REPO}/data/ci/template-analysis_shapeInterp.txt -o fitdiag_cmshistsum.root --mass 200 --use-histsum"
+    COMMAND bash -c "text2workspace.py ${REPO}/data/ci/template-analysis_shapeInterp.txt -o fitdiag_cmshistfunc.root --mass 200 --use-hist-error-prop && text2workspace.py ${REPO}/data/ci/template-analysis_shapeInterp.txt -o fitdiag_cmshistsum.root --mass 200 --use-histsum"
     FIXTURES_SETUP cmshistsum_vs_cmshistfunc_fitdiagnostics
 )
 COMBINE_ADD_TEST(cmshistsum_vs_cmshistfunc_fitdiagnostics
@@ -366,7 +366,7 @@ COMBINE_ADD_TEST(cmshistsum_vs_cmshistfunc_fitdiagnostics
 # interpreted as shapeN (--default-morphing shapeN), i.e. the processes use
 # LogQuadLinear vertical morphing.
 COMBINE_ADD_TEST(cmshistsum_vs_cmshistfunc_fitdiagnostics_autoMCStats10-text2workspace
-    COMMAND bash -c "text2workspace.py ${REPO}/data/ci/template-analysis_shapeInterp_autoMCStats10.txt -o fitdiag_autoMCStats10_cmshistfunc.root --mass 200 --default-morphing shapeN && text2workspace.py ${REPO}/data/ci/template-analysis_shapeInterp_autoMCStats10.txt -o fitdiag_autoMCStats10_cmshistsum.root --mass 200 --default-morphing shapeN --use-histsum"
+    COMMAND bash -c "text2workspace.py ${REPO}/data/ci/template-analysis_shapeInterp_autoMCStats10.txt -o fitdiag_autoMCStats10_cmshistfunc.root --mass 200 --default-morphing shapeN --use-hist-error-prop && text2workspace.py ${REPO}/data/ci/template-analysis_shapeInterp_autoMCStats10.txt -o fitdiag_autoMCStats10_cmshistsum.root --mass 200 --default-morphing shapeN --use-histsum"
     FIXTURES_SETUP cmshistsum_vs_cmshistfunc_fitdiagnostics_autoMCStats10
 )
 # The post-fit uncertainties differ in the last digits between the two models on
