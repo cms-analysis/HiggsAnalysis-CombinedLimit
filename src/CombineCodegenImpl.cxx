@@ -5,6 +5,7 @@
 #if ROOT_VERSION_CODE >= ROOT_VERSION(6, 36, 0)
 
 #include "../interface/AsymPow.h"
+#include "../interface/AsymPowMonotonic.h"
 #include "../interface/ProcessNormalization.h"
 #include "../interface/VerticalInterpHistPdf.h"
 #include "../interface/VerticalInterpPdf.h"
@@ -19,6 +20,11 @@
 void RooFit::Experimental::codegenImpl(AsymPow& arg, CodegenContext& ctx) {
   ctx.addResult(&arg,
                 ctx.buildCall("RooFit::Detail::MathFuncs::asymPow", arg.theta(), arg.kappaLow(), arg.kappaHigh()));
+}
+
+void RooFit::Experimental::codegenImpl(AsymPowMonotonic& arg, CodegenContext& ctx) {
+  ctx.addResult(
+      &arg, ctx.buildCall("RooFit::Detail::MathFuncs::asymPowMonotonic", arg.theta(), arg.kappaLow(), arg.kappaHigh()));
 }
 
 void RooFit::Experimental::codegenImpl(ProcessNormalization& arg, CodegenContext& ctx) {

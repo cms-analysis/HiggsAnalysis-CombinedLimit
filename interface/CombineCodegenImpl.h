@@ -4,6 +4,7 @@
 #include <string>
 
 class AsymPow;
+class AsymPowMonotonic;
 class FastVerticalInterpHistPdf2;
 class FastVerticalInterpHistPdf2D2;
 class ProcessNormalization;
@@ -16,6 +17,7 @@ namespace RooFit::Experimental {
   class CodegenContext;
 
   void codegenImpl(AsymPow& arg, CodegenContext& ctx);
+  void codegenImpl(AsymPowMonotonic& arg, CodegenContext& ctx);
   void codegenImpl(FastVerticalInterpHistPdf2& arg, CodegenContext& ctx);
   void codegenImpl(FastVerticalInterpHistPdf2D2& arg, CodegenContext& ctx);
   void codegenImpl(ProcessNormalization& arg, CodegenContext& ctx);

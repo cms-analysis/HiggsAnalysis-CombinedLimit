@@ -403,7 +403,7 @@ class ModelBuilder(ModelBuilderBase):
                     func_scaler = pf
                     if self.options.verbose > 1:
                         print(f"Rescaling {n} constraint (in group {pn}) as {pf}")
-            if pdf == "lnN" or (pdf.startswith("shape") and pdf != "shapeU"):
+            if pdf in ("lnN", "lnNm") or (pdf.startswith("shape") and pdf != "shapeU"):
                 r = "-4,4" if pdf == "shape" else "-7,7"
                 sig = 1.0
                 for pn, pf in self.options.nuisancesToRescale:
@@ -939,7 +939,7 @@ class ModelBuilder(ModelBuilderBase):
                             pdf = "lnN"
                     if pdf.startswith("shape"):
                         continue
-                    if pdf == "lnN" and errline[b][p] == 1.0:
+                    if pdf in ("lnN", "lnNm") and errline[b][p] == 1.0:
                         continue
                     if pdf == "lnN" or pdf == "lnU":
                         if isinstance(errline[b][p], list):
@@ -947,6 +947,17 @@ class ModelBuilder(ModelBuilderBase):
                             alogNorms.append((elow, ehigh, n))
                         else:
                             logNorms.append((errline[b][p], n))
+                    elif pdf == "lnNm":
+                        # only a genuinely asymmetric kappa needs the monotonic interpolation; a symmetric one is
+                        # identical to lnN, so pack it with the other log-normals (as ProcessNormalization would)
+                        if isinstance(errline[b][p], list) and abs(errline[b][p][0] * errline[b][p][1] - 1) >= 1e-5:
+                            elow, ehigh = errline[b][p]
+                            myname = f"n_exp_shift_bin{b}_proc_{p}_{n}"
+                            self.doObj(myname, "AsymPowMonotonic", f"{elow!r}, {ehigh!r}, {n}")
+                            factors.append(myname)
+                        else:
+                            kappa = errline[b][p][1] if isinstance(errline[b][p], list) else errline[b][p]
+                            logNorms.append((kappa, n))
                     elif pdf == "gmM":
                         factors.append(n)
                     # elif pdf == "trG" or pdf == "unif" or pdf == "flatParam" or pdf == "dFD" or pdf == "dFD2":

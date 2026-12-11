@@ -65,6 +65,8 @@ bg_others lnN    -     -     -   1.30   30% uncertainty on the rest of the backg
 -   The second column identifies the type of distribution used to describe the nuisance parameter
     -   **`lnN`** stands for [Log-normal](http://en.wikipedia.org/wiki/Log-normal_distribution), which is the recommended choice for multiplicative corrections (efficiencies, cross sections, ...).
         If **Δx/x** is the relative uncertainty in the multiplicative correction, one should put **1+Δx/x** in the column corresponding to the process and channel. Asymmetric log-normals are instead supported by providing <strong>κ<sub>down</sub>/κ<sub>up</sub></strong> where <strong>κ<sub>down</sub></strong> is the ratio of the the yield to the nominal value for a -1σ deviation of the nuisance parameter and <strong>κ<sub>up</sub></strong> is the ratio of the yield to the nominal value for a $+1\sigma$ deviation. Note that for a single-value log-normal with value $\kappa=1+\Delta x/x$, the yield of the process it is associated with is multiplied by $\kappa^{\theta}$. At $\theta=0$ the nominal yield is retained, at $\theta=1\sigma$ the yield is multiplied by $\kappa$ and at $\theta=-1\sigma$ the yield is multiplied by $1/\kappa$. This means that an uncertainty represented as <code>1.2</code> does not multiply the nominal yield by 0.8 for $\theta=-1\sigma$; but by 0.8333. It may therefore be desirable to encode large uncertainties that have a symmetric effect on the yield as asymmetric log-normals instead. 
+    -   **`lnNm`** is the same log-normal as **`lnN`**, and identical to it for a single value, but interpolates differently between the two sides of an asymmetric <strong>κ<sub>down</sub>/κ<sub>up</sub></strong>.
+        For **`lnN`** the two one-sided log-normals are joined over $|\theta|<0.5$ by smoothly interpolating $\log\kappa$ and raising the result to the power of $\theta$. When one of κ<sub>down</sub> and κ<sub>up</sub> is much closer to 1 than the other, by more than a factor of about 6.8 in $|\log\kappa|$ (which includes every one-sided uncertainty such as <code>0.9/1.0</code>), this makes the yield non-monotonic in $\theta$. For example, a one-sided <code>0.8/1.0</code> **`lnN`** raises the yield by up to 0.8% for small positive $\theta$, where it is meant to have no effect. **`lnNm`** instead keeps the log-normal with the smaller $|\log\kappa|$ exact all the way to $\theta=0$, and joins it to the other one over $0<|\theta|<0.5$ with a polynomial in the logarithm of the yield, chosen such that the yield and its first two derivatives are continuous. The yield is then monotonic in $\theta$ whenever κ<sub>down</sub> and κ<sub>up</sub> lie on opposite sides of 1, and is the same as for **`lnN`** for $|\theta|\geq 0.5$, in particular at $\theta=\pm 1\sigma$. An existing **`lnN`** nuisance parameter can be switched to **`lnNm`** with `nuisance edit changepdf name lnNm` (see [nuisance modifiers](#nuisance-modifiers)).
     -   **`gmN`** stands for [Gamma](http://en.wikipedia.org/wiki/Gamma_distribution), and is the recommended choice for the statistical uncertainty in a background determined from the number of events in a control region (or in an MC sample with limited sample size).
         If the control region or simulated sample contains **N** events, and the extrapolation factor from the control region to the signal region is **α**, one should put **N** just after the **`gmN`** keyword, and then the value of **α** in the relevant (bin,process) column. The yield specified in the **`rate`** line for this (bin,process) combination should equal **Nα**.
     -   **`lnU`** stands for log-uniform distribution. A value of **1+ε** in the column will imply that the yield of this background is allowed to float freely between **x(1+ε)** and **x/(1+ε)**. In particular, if ε is small, this is approximately **(x-Δx,x+Δx)** with **ε=Δx/x**.
@@ -430,12 +432,12 @@ nuisance edit rename process channel oldname newname [options]
 ```
 Note that the wildcard (**\***) can be used for either a process, a channel, or both. 
 This will have the effect that nuisance parameters affecting a given process/channel will be renamed, thereby de-correlating between processes/channels.  Use the option `ifexists` to skip/avoid an error if the nuisance parameter is not found. 
-This kind of command will only affect nuisances of the type **`shape[N]`**, **`lnN`**. Instead, if you also want to change the names of **`param`** type nuisances, you can use a global version 
+This kind of command will only affect nuisances of the type **`shape[N]`**, **`lnN`**, **`lnNm`**. Instead, if you also want to change the names of **`param`** type nuisances, you can use a global version 
 
 ```nohighlight
 nuisance edit rename oldname newname
 ```
-which will rename all **`shape[N]`**, **`lnN`** and **`param`** nuisances found in one go. You should make sure these commands come after any process/channel specific ones in the datacard. This version does not accept options.  
+which will rename all **`shape[N]`**, **`lnN`**, **`lnNm`** and **`param`** nuisances found in one go. You should make sure these commands come after any process/channel specific ones in the datacard. This version does not accept options.  
 
 Other edits are also supported, as follows:
 
@@ -446,7 +448,7 @@ Other edits are also supported, as follows:
    * `nuisance edit freeze name [options]`  -> set nuisance parameter frozen by default. Can be overridden on the command line using the `--floatNuisances` option. Use the option `ifexists` to skip/avoid errors if the nuisance parameter not found.
    * `nuisance edit merge process channel name1 name2` -> merge systematic `name2` into `name1` by adding their values in quadrature and removing `name2`. This only works if, for each process and channel included, the uncertainties both increase or both reduce the process yield. For example, you can add 1.1 to 1.2, but not to 0.9.
 
-The above edits (excluding the renaming) support nuisance parameters of the types **`shape[N]`**, **`lnN`**, **`lnU`**, **`gmN`**, **`param`**, **`flatParam`**, **`rateParam`**, or **`discrete`**.
+The above edits (excluding the renaming) support nuisance parameters of the types **`shape[N]`**, **`lnN`**, **`lnNm`**, **`lnU`**, **`gmN`**, **`param`**, **`flatParam`**, **`rateParam`**, or **`discrete`**.
 
 #### Groups of nuisances
 

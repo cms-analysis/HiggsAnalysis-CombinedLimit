@@ -106,6 +106,19 @@ jobs:
             mv higgsCombine*.root $OUTDIR/counting_codegen/
 
       - uses: ./.github/actions/run-in-cvmfs
+        name: Counting datacard with lnNm
+        with:
+          script: |-
+            COMBINE_COMMAND="combine -M MultiDimFit counting_datacard_lnNm.root --algo singles --setParameterRanges r=-5,5"
+            OUTDIR=${{ steps.get_output_dir.outputs.OUTPUT_DIR }}
+            mkdir -p $OUTDIR/counting_lnNm $OUTDIR/counting_lnNm_codegen
+            text2workspace.py data/ci/datacard_lnNm.txt -o counting_datacard_lnNm.root
+            $COMBINE_COMMAND
+            mv higgsCombine*.root $OUTDIR/counting_lnNm
+            $COMBINE_COMMAND --nllbackend codegen
+            mv higgsCombine*.root $OUTDIR/counting_lnNm_codegen/
+
+      - uses: ./.github/actions/run-in-cvmfs
         name: Counting datacard Fixed Point from csv
         with:
           script: |-
