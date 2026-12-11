@@ -19,7 +19,7 @@
 
 #define HFVERBOSE 0
 
-bool CMSHistSum::enable_fast_vertical_ = false;
+bool CMSHistSum::enable_fast_vertical_ = true;
 
 CMSHistSum::CMSHistSum() : initialized_(false), fast_mode_(0) {}
 
@@ -252,14 +252,17 @@ void CMSHistSum::initialize() const {
   sentry_.addVars(coeffpars_);
   binsentry_.addVars(binpars_);
 
+  extmorph_sentry_.SetName(TString(this->GetName()) + "_extmorph_sentry");
   for (const auto* morph : external_morphs_) {
     RooArgSet* deps = morph->getParameters({*x_});
     sentry_.addVars(*deps);
+    extmorph_sentry_.addVars(*deps);
     delete deps;
   }
 
   sentry_.setValueDirty();
   binsentry_.setValueDirty();
+  extmorph_sentry_.setValueDirty();
 
   initialized_ = true;
 }
@@ -269,13 +272,16 @@ void CMSHistSum::updateMorphs() const {
 
   // set up pointers ahead of time for quick loop
   std::vector<CMSExternalMorph*> process_morphs(compcache_.size(), nullptr);
-  // if any external morphs are dirty, disable fast_mode_
   for(size_t i=0; i < external_morph_indices_.size(); ++i) {
-    auto* morph = static_cast<CMSExternalMorph*>(external_morphs_.at(i));
-    process_morphs[external_morph_indices_[i]] = morph;
-    if (morph->hasChanged()) {
-      fast_mode_ = 0;
-    }
+    process_morphs[external_morph_indices_[i]] = static_cast<CMSExternalMorph*>(external_morphs_.at(i));
+  }
+  // If a parameter of the external morphs has changed, disable fast_mode_. Use
+  // our own sentry rather than CMSExternalMorph::hasChanged(): that is reset
+  // whenever the morph is evaluated, which can happen before this object is
+  // updated
+  if (!extmorph_sentry_.good()) {
+    fast_mode_ = 0;
+    extmorph_sentry_.reset();
   }
   // If we're not in fast mode, need to reset all the compcache_
   #if HFVERBOSE > 0
