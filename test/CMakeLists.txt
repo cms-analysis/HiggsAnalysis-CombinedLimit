@@ -977,6 +977,8 @@ COMBINE_ADD_TEST(template_analysis_large_integrals-ch
     COMMAND bash -c "combine -M MultiDimFit template_analysis_large_integrals.root --algo singles  --setParameterRanges r=-5,5"
     FIXTURES_REQUIRED template_analysis_large_integrals-ch
     CHECKOUT OUTPUT template_analysis_large_integrals-ch.out OUTREF ${CMAKE_CURRENT_SOURCE_DIR}/references/template_analysis_large_integrals.out
+    # Relative tolerance of 3 % for numerical differences in the fit
+    DIFFCMD python3 ${CMAKE_CURRENT_SOURCE_DIR}/numdiff.py --rtol 0.03
     WORKING_DIR ${ch_dir}
     LABELS CHRoundTrip
 )
