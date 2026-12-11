@@ -524,6 +524,9 @@ class ModelBuilder(ModelBuilderBase):
                     self.out.var("%s_In" % n).setConstant(True)
             elif pdf == "lnU" or pdf == "shapeU":
                 self.doObj("%s_Pdf" % n, "Uniform", "%s[-1,1]" % n)
+                # The range is the support of the prior: the sampling of a fit
+                # result (FitResultSampler) doesn't widen it
+                self.out.var(n).setAttribute("uniformPrior")
             elif pdf == "unif":
                 self.doObj("%s_Pdf" % n, "Uniform", f"{n}[{args[0]:f},{args[1]:f}]")
             elif pdf == "flatParam" and self.options.flatParamPrior:
