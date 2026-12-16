@@ -51,15 +51,22 @@ if options.level == 0:
     if graphUp == None:
         raise RuntimeError("Cannot find %s in %s" % (options.fit, args[0]))
 
-mhmin, mhmax = (0, 999)
-if len(args) == 4:
-    mhmin = float(args[2])
-    mhmax = float(args[3])
+# Upcrossings are counted between consecutive points, so order them by mass
+graph.Sort()
+if graphUp is not graph:
+    graphUp.Sort()
 
 n = graph.GetN()
 n2 = graphUp.GetN()
+
+# By default use the full mass range of the graph
+mhmin = min(graph.GetX()[i] for i in range(n))
+mhmax = max(graph.GetX()[i] for i in range(n))
+if len(args) == 4:
+    mhmin = float(args[2])
+    mhmax = float(args[3])
 pvals = [graph.GetY()[i] for i in range(n) if (graph.GetX()[i] >= mhmin and graph.GetX()[i] <= mhmax)]
-valsUp = [graphUp.GetY()[i] for i in range(n) if (graphUp.GetX()[i] >= mhmin and graphUp.GetX()[i] <= mhmax)]
+valsUp = [graphUp.GetY()[i] for i in range(n2) if (graphUp.GetX()[i] >= mhmin and graphUp.GetX()[i] <= mhmax)]
 # print "Selected ",len(pvals)," p-values."
 
 pmin = min(pvals)

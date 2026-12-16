@@ -232,6 +232,12 @@ COMBINE_ADD_TEST(histpdf_variable_binning
   FIXTURES_REQUIRED histpdf_variable_binning
 )
 
+# text2workspace.py must reject a datacard whose observation does not match the
+# yield of the data histogram, also when that histogram is empty (issue #312)
+COMBINE_ADD_TEST(observed_norm_check
+  COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/observed_norm_check.py
+)
+
 # RooMultiPdf
 if(NOT CMSSW_VERSION MATCHES "^CMSSW_11")
   # This test does not work with the ROOT 6.22 of CMSSW_11; the condition is
@@ -382,10 +388,34 @@ COMBINE_ADD_TEST(cmshistsum_vs_cmshistfunc_fitdiagnostics
     FIXTURES_REQUIRED cmshistsum_vs_cmshistfunc_fitdiagnostics
 )
 
+# Same comparison with autoMCStats 10, so that the low-statistics bins also get
+# per-process Poisson and Gaussian parameters. The shape systematics are
+# interpreted as shapeN (--default-morphing shapeN), i.e. the processes use
+# LogQuadLinear vertical morphing.
+COMBINE_ADD_TEST(cmshistsum_vs_cmshistfunc_fitdiagnostics_autoMCStats10-text2workspace
+    COMMAND bash -c "text2workspace.py ${REPO}/data/ci/template-analysis_shapeInterp_autoMCStats10.txt -o fitdiag_autoMCStats10_cmshistfunc.root --mass 200 --default-morphing shapeN && text2workspace.py ${REPO}/data/ci/template-analysis_shapeInterp_autoMCStats10.txt -o fitdiag_autoMCStats10_cmshistsum.root --mass 200 --default-morphing shapeN --use-histsum"
+    FIXTURES_SETUP cmshistsum_vs_cmshistfunc_fitdiagnostics_autoMCStats10
+)
+# The post-fit uncertainties differ in the last digits between the two models on
+# some ROOT versions (up to ~2e-3 with ROOT 6.26 and 6.30), so compare floating
+# point numbers with a relative tolerance of 1 %. Without the fix for the Poisson
+# bin shifts, the uncertainties of the low-statistics bins differ by factors of
+# a few, which this still catches.
+COMBINE_ADD_TEST(cmshistsum_vs_cmshistfunc_fitdiagnostics_autoMCStats10
+    COMMAND bash -c "combine -M FitDiagnostics fitdiag_autoMCStats10_cmshistfunc.root -m 200 -n autoMCStats10_cmshistfunc --saveShapes --saveWithUncertainties --numToysForShapes 20 && combine -M FitDiagnostics fitdiag_autoMCStats10_cmshistsum.root -m 200 -n autoMCStats10_cmshistsum --saveShapes --saveWithUncertainties --numToysForShapes 20 && python3 ${REPO}/test/printFitDiagnosticsShapes.py fitDiagnosticsautoMCStats10_cmshistfunc.root > shapes_autoMCStats10_cmshistfunc.txt && python3 ${REPO}/test/printFitDiagnosticsShapes.py fitDiagnosticsautoMCStats10_cmshistsum.root > shapes_autoMCStats10_cmshistsum.txt && python3 ${CMAKE_CURRENT_SOURCE_DIR}/numdiff.py --rtol 0.01 shapes_autoMCStats10_cmshistfunc.txt shapes_autoMCStats10_cmshistsum.txt"
+    FIXTURES_REQUIRED cmshistsum_vs_cmshistfunc_fitdiagnostics_autoMCStats10
+)
+
 # Template-analysis datacard -> text2workspace
 COMBINE_ADD_TEST(template_analysis-text2workspace
     COMMAND text2workspace.py ${REPO}/data/ci/template-analysis_shape_autoMCStats.txt -o template-analysis_shape_autoMCStats.root
     FIXTURES_SETUP template_analysis_workspace
+)
+
+# FitDiagnostics on the template analysis workspace, then diffNuisances.py
+COMBINE_ADD_TEST(template_analysis-diffNuisances
+    COMMAND bash -c "combine -M FitDiagnostics template-analysis_shape_autoMCStats.root -n _templateAnalysisWorkspace && python3 ${REPO}/test/diffNuisances.py -a --sortBy impact fitDiagnostics_templateAnalysisWorkspace.root"
+    FIXTURES_REQUIRED template_analysis_workspace
 )
 
 
@@ -547,6 +577,13 @@ COMBINE_ADD_TEST(hybridnew_accuracy
 COMBINE_ADD_TEST(gof_ks_ad_categories
     COMMAND python3 test_gof_ks_ad_categories.py
     COPY_TO_BUILDDIR ${REPO}/test/test_gof_ks_ad_categories.py
+    PASSREGEX "All checks passed"
+)
+
+# RooParametricShapeBinPdf: analytic integral over its observable
+COMBINE_ADD_TEST(roo_parametric_shape_bin_pdf_integral
+    COMMAND python3 test_roo_parametric_shape_bin_pdf.py
+    COPY_TO_BUILDDIR ${REPO}/test/test_roo_parametric_shape_bin_pdf.py
     PASSREGEX "All checks passed"
 )
 
