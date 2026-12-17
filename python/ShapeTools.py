@@ -351,17 +351,21 @@ class ShapeBuilder(ModelBuilder):
                     stderr.write(". %4d" % (i + 1))
                     stderr.flush()
             # CMSHistSum creates its wrappers when they are needed, CMSHistErrorPropagator
-            # can't: save them by default only for the latter
-            noWrappers = self.options.noHistFuncWrappers
-            if noWrappers is None:
-                noWrappers = not self.options.useHistErrorProp
-            if channelBinParFlag and noWrappers and self.options.useHistErrorProp and not self._warnedNoWrappers:
-                stderr.write(
-                    "WARNING: --use-hist-error-prop with --no-wrappers: the CMSHistFuncWrapper objects are not saved, "
-                    "so the workspace can't be used for post-fit plots (e.g. FitDiagnostics --saveShapes, PostFitShapesFromWorkspace)\n"
-                )
-                self._warnedNoWrappers = True
-            if channelBinParFlag and not noWrappers:
+            # can't: save them by default only for the latter. Read the options only
+            # for autoMCStats channels: other callers of doModel (e.g.
+            # test/systematicsAnalyzer.py) don't define them.
+            noWrappers = True
+            if channelBinParFlag:
+                noWrappers = self.options.noHistFuncWrappers
+                if noWrappers is None:
+                    noWrappers = not self.options.useHistErrorProp
+                if noWrappers and self.options.useHistErrorProp and not self._warnedNoWrappers:
+                    stderr.write(
+                        "WARNING: --use-hist-error-prop with --no-wrappers: the CMSHistFuncWrapper objects are not saved, "
+                        "so the workspace can't be used for post-fit plots (e.g. FitDiagnostics --saveShapes, PostFitShapesFromWorkspace)\n"
+                    )
+                    self._warnedNoWrappers = True
+            if not noWrappers:
                 for idx in range(pdfs.getSize()):
                     if not self.options.useHistErrorProp:
                         wrapper = ROOT.CMSHistSumWrapper(

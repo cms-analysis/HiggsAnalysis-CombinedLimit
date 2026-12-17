@@ -200,6 +200,23 @@ if(NOT CMSSW_VERSION STREQUAL "CMSSW_11_3_4")
   )
 endif()
 
+# Template analysis without autoMCStats: the processes are CMSHistFunc pdfs in a
+# RooAddPdf, so neither CMSHistSum nor CMSHistErrorPropagator is built
+ADD_COMBINE_TEST(cmshistfunc_womcstats
+  T2W_COMMAND
+    text2workspace.py ${REPO}/data/ci/template-analysis_shapeInterp_womcstats.txt -o ws_template-analysis-womcstats.root --mass 200
+  COMBINE_COMMANDS
+    "combine -M MultiDimFit ws_template-analysis-womcstats.root --algo singles  --setParameterRanges r=-5,5"
+)
+
+# systematicsAnalyzer.py --t2w builds the model with its own options, which don't
+# include the text2workspace options for autoMCStats channels (e.g. --no-wrappers):
+# a datacard without autoMCStats must not need them
+COMBINE_ADD_TEST(systematicsAnalyzer_t2w_womcstats
+  COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/systematicsAnalyzer.py --t2w --mass 200 -f html template-analysis_shapeInterp_womcstats.txt
+  COPY_TO_BUILDDIR ${REPO}/data/ci/template-analysis_shapeInterp_womcstats.txt ${REPO}/data/ci/htt_input.root
+)
+
 # RooHistPdf on variable-width bins: the pre-fit Asimov must reproduce the
 # templates (createHistogram must return densities, not bin-volume scaled yields)
 COMBINE_ADD_TEST(histpdf_variable_binning-text2workspace
