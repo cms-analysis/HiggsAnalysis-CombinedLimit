@@ -5,15 +5,6 @@ import subprocess
 import json
 
 
-def array2vector_2d(array):
-    assert len(array.shape) == 2
-    out = ROOT.std.vector["std::vector<double>"]()
-    out.reserve(len(array))
-    for row in array:
-        out.push_back(row)
-    return out
-
-
 def to_TH1(name, array):
     h = ROOT.TH1D(name, name, 20, 250, 1200)
     for i, val in enumerate(array):
@@ -21,8 +12,14 @@ def to_TH1(name, array):
     return h
 
 
+# The file names have a prefix, as other tests write files in the same directory
+SHAPES = "interference_shapes.root"
+CARD = "interference_card.txt"
+SCALING = "interference_scaling.json"
+WORKSPACE = "interference_card.root"
+
 # make some shapes
-fout = ROOT.TFile("shapes.root", "recreate")
+fout = ROOT.TFile(SHAPES, "recreate")
 nom = 100 * np.array(
     [
         0.14253603,
@@ -68,14 +65,13 @@ to_TH1("background_jesDown", nom / np.linspace(0.95, 1.05, 20)).Write()
 to_TH1("data_obs", np.round(obs)).Write()
 
 # write a card
-with open("card.txt", "w") as fout:
-    fout.write("""\
-Combination of card.txt
+with open(CARD, "w") as fout:
+    fout.write(f"""\
 imax 1 number of bins
 jmax 1 number of processes minus 1
 kmax 3 number of nuisance parameters
 ----------------------------------------------------------------------------------------------------------------------------------
-shapes *    ch1  shapes.root $PROCESS $PROCESS_$SYSTEMATIC
+shapes *    ch1  {SHAPES} $PROCESS $PROCESS_$SYSTEMATIC
 ----------------------------------------------------------------------------------------------------------------------------------
 bin          ch1
 observation  -1
@@ -126,31 +122,36 @@ scaling = [
     },
 ]
 
-with open("scaling.json", "w") as fout:
+with open(SCALING, "w") as fout:
     json.dump(scaling, fout)
 
-t2wcmd = [
-    "text2workspace.py",
-    "card.txt",
-    "-P",
-    "HiggsAnalysis.CombinedLimit.InterferenceModels:interferenceModel",
-    "--PO",
-    "verbose",
-    "--PO",
-    "scalingData=scaling.json",
-    "--PO",
-    "POIs=kl[1,0,2]:kv[1,0,2]:k2v[1,0,2]",
-]
-
-ret = subprocess.call(t2wcmd)
+ret = subprocess.call(
+    [
+        "text2workspace.py",
+        CARD,
+        "-P",
+        "HiggsAnalysis.CombinedLimit.InterferenceModels:interferenceModel",
+        "--PO",
+        "verbose",
+        "--PO",
+        f"scalingData={SCALING}",
+        "--PO",
+        "POIs=kl[1,0,2]:kv[1,0,2]:k2v[1,0,2]",
+        "-o",
+        WORKSPACE,
+    ]
+)
 assert ret == 0
 
-histsum_args = ["--for-fits", "--no-wrappers", "--use-histsum", "-o", "card_histsum.root"]
-ret = subprocess.call(t2wcmd + histsum_args)
-assert ret == 0
-
-fws = ROOT.TFile.Open("card.root")
+fws = ROOT.TFile.Open(WORKSPACE)
 w = fws.Get("w")
+
+# The model of the channel is a CMSHistSum, with the CMSInterferenceFunc
+# injected as the external morph of the VBFHH process
+histsum = w.function("prop_binch1")
+assert histsum and histsum.ClassName() == "CMSHistSum", histsum
+func = w.function("prop_binch1_processVBFHH_externalMorph")
+assert func and func.ClassName() == "CMSInterferenceFunc", func
 
 
 def setvars(x, kl, kv, k2v):
@@ -160,9 +161,6 @@ def setvars(x, kl, kv, k2v):
     w.var("k2v").setVal(k2v)
 
 
-func = w.function("shapeSig_ch1_VBFHH_morph_externalMorph")
-assert func
-
 setvars(0, 1, 1, 1)
 assert abs(func.getVal() - 1.0) < 1e-14, func.getVal()
 setvars(1, 1.1, 1, 1)
@@ -170,31 +168,35 @@ assert abs(func.getVal() - 0.8586229062809139) < 1e-14, func.getVal()
 setvars(2, 1.1, 0.9, 1.3)
 assert abs(func.getVal() - 4.372110974178483) < 1e-14, func.getVal()
 
-# toy generation is different between the histsum and histfunc models, somehow
+# The VBFHH yield of the CMSHistSum must follow the interference function in
+# every bin: the function is 1 at the SM point, so the ratio of the yield to the
+# SM yield is the value of the function
+wrappers = {wrapper.getStringAttribute("combine.process"): wrapper for wrapper in histsum.wrapperList()}
+vbfhh = wrappers["VBFHH"]
+background = wrappers["background"]
+nbins = len(scaling[0]["scaling"])
+for kl, kv, k2v in [(1.1, 1, 1), (1.1, 0.9, 1.3), (0.5, 1.5, 0.2)]:
+    for ibin in range(nbins):
+        setvars(ibin + 0.5, 1, 1, 1)
+        sm_signal = vbfhh.getVal()
+        sm_background = background.getVal()
+        setvars(ibin + 0.5, kl, kv, k2v)
+        expected = sm_signal * func.getVal()
+        assert abs(vbfhh.getVal() - expected) < 1e-9 * abs(expected), (kl, kv, k2v, ibin, vbfhh.getVal(), expected)
+        assert abs(background.getVal() - sm_background) < 1e-9 * sm_background, (kl, kv, k2v, ibin, background.getVal(), sm_background)
+print("The VBFHH yield of the CMSHistSum follows the interference function in all {nbins} bins".format(nbins=nbins))
+
+# Fit some toys generated at the SM point
 ntoys = 10
-ret = subprocess.call("combine -M GenerateOnly card.root -t {ntoys} --saveToys".format(ntoys=ntoys).split(" "))
+ret = subprocess.call(f"combine -M GenerateOnly {WORKSPACE} -t {ntoys} --saveToys --setParameters kl=1,kv=1,k2v=1 -n Interference".split(" "))
 assert ret == 0
 
 ret = subprocess.call(
-    "combine -M MultiDimFit card.root -t {ntoys} --toysFile higgsCombineTest.GenerateOnly.mH120.123456.root -n HistFunc".format(ntoys=ntoys).split(" ")
+    f"combine -M MultiDimFit {WORKSPACE} -t {ntoys} --toysFile higgsCombineInterference.GenerateOnly.mH120.123456.root -n Interference".split(" ")
 )
 assert ret == 0
 
-ret = subprocess.call(
-    "combine -M MultiDimFit card_histsum.root -t {ntoys} --toysFile higgsCombineTest.GenerateOnly.mH120.123456.root -n HistSum".format(ntoys=ntoys).split(" ")
-)
-assert ret == 0
-
-f_histfunc = ROOT.TFile.Open("higgsCombineHistFunc.MultiDimFit.mH120.123456.root")
-f_histsum = ROOT.TFile.Open("higgsCombineHistSum.MultiDimFit.mH120.123456.root")
-
-ndiff = {"kl": 0, "kv": 0, "k2v": 0}
-for row1, row2 in zip(f_histfunc.Get("limit"), f_histsum.Get("limit")):
-    if abs(row1.kl - row2.kl) > 1e-4:
-        ndiff["kl"] += 1
-    if abs(row1.kv - row2.kv) > 1e-4:
-        ndiff["kv"] += 1
-    if abs(row1.k2v - row2.k2v) > 1e-4:
-        ndiff["k2v"] += 1
-
-print("Out of {ntoys} toys, {ndiff} are not matching (tolerance: 1e-4) between CMSHistFunc and CMSHistSum".format(ntoys=ntoys, ndiff=ndiff))
+f_fit = ROOT.TFile.Open("higgsCombineInterference.MultiDimFit.mH120.123456.root")
+toys = {row.iToy for row in f_fit.Get("limit")}
+assert toys == set(range(1, ntoys + 1)), toys
+print(f"Fitted {len(toys)} out of {ntoys} toys")

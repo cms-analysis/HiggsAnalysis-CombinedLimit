@@ -124,6 +124,9 @@ protected:
 
   mutable SimpleCacheSentry sentry_; //!
   mutable SimpleCacheSentry binsentry_; //!
+  // Parameters of the external morphs: when one of them changes, the fast
+  // vertical morphing has to start again from the nominal templates
+  mutable SimpleCacheSentry extmorph_sentry_; //!
 
   mutable std::vector<double> data_; //!
 

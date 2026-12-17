@@ -16,7 +16,7 @@
 
 #define HFVERBOSE 0
 
-bool CMSHistFunc::enable_fast_vertical_ = false;
+bool CMSHistFunc::enable_fast_vertical_ = true;
 
 CMSHistFunc::CMSHistFunc() {
   morph_strategy_ = 0;
@@ -135,13 +135,16 @@ void CMSHistFunc::initialize() const {
   hmorph_sentry_.SetName(TString(this->GetName()) + "_hmorph_sentry");
   hmorph_sentry_.addVars(hmorphs_);
   vmorph_sentry_.addVars(vmorphs_);
+  extmorph_sentry_.SetName(TString(this->GetName()) + "_extmorph_sentry");
   if ( external_morph_.getSize() ) {
     RooArgSet* deps = external_morph_.at(0)->getParameters({*x_});
     vmorph_sentry_.addVars(*deps);
+    extmorph_sentry_.addVars(*deps);
     delete deps;
   }
   hmorph_sentry_.setValueDirty();
   vmorph_sentry_.setValueDirty();
+  extmorph_sentry_.setValueDirty();
   vmorphs_vec_.resize(vmorphs_.getSize());
   for (int i = 0; i < vmorphs_.getSize(); ++i) {
     vmorphs_vec_[i] = (RooAbsReal*)(&vmorphs_[i]);
@@ -323,10 +326,14 @@ void CMSHistFunc::updateCache() const {
     if (mcache_.size() == 0) mcache_.resize(storage_.size());
   }
 
-  bool external_morph_updated = (external_morph_.getSize() && static_cast<CMSExternalMorph*>(external_morph_.at(0))->hasChanged());
+  // Use our own sentry rather than CMSExternalMorph::hasChanged(): that is
+  // reset whenever the morph is evaluated, which can happen before this
+  // object is updated
+  bool external_morph_updated = (external_morph_.getSize() && !extmorph_sentry_.good());
   if (step1 || external_morph_updated) {
     fast_vertical_ = false;
   }
+  extmorph_sentry_.reset();
 
   if (morph_strategy_ == 0) {
 

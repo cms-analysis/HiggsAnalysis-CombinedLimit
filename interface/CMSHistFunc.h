@@ -165,6 +165,9 @@ class CMSHistFunc : public RooAbsReal {
   std::vector<std::vector<double>> hpoints_;
   mutable SimpleCacheSentry vmorph_sentry_;  //! not to be serialized
   mutable SimpleCacheSentry hmorph_sentry_;  //! not to be serialized
+  // Parameters of the external morph: when one of them changes, the fast
+  // vertical morphing has to start again from the nominal template
+  mutable SimpleCacheSentry extmorph_sentry_;  //! not to be serialized
 
   mutable FastHisto cache_;
   mutable FastHisto rebin_cache_;

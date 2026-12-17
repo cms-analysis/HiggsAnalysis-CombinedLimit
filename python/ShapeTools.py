@@ -69,6 +69,7 @@ class ShapeBuilder(ModelBuilder):
         self.wsp = None
         self.norm_rename_map = {}
         self._fileCache = FileCache(self.options.baseDir)
+        self._warnedNoWrappers = False
 
         self._get_shape_cache = {}
         self._get_pdf_cache = {}
@@ -189,7 +190,7 @@ class ShapeBuilder(ModelBuilder):
             if self.options.verbose > 1:
                 print("Creating RooAddPdf {} with {} elements".format("pdf_bin" + b, coeffs.getSize()))
             if channelBinParFlag:
-                if self.options.useCMSHistSum:
+                if not self.options.useHistErrorProp:
                     prop = self.addObj(
                         ROOT.CMSHistSum,
                         "prop_bin%s" % b,
@@ -349,9 +350,24 @@ class ShapeBuilder(ModelBuilder):
                         stderr.write("\b\b\b\b\b")
                     stderr.write(". %4d" % (i + 1))
                     stderr.flush()
-            if channelBinParFlag and not self.options.noHistFuncWrappers:
+            # CMSHistSum creates its wrappers when they are needed, CMSHistErrorPropagator
+            # can't: save them by default only for the latter. Read the options only
+            # for autoMCStats channels: other callers of doModel (e.g.
+            # test/systematicsAnalyzer.py) don't define them.
+            noWrappers = True
+            if channelBinParFlag:
+                noWrappers = self.options.noHistFuncWrappers
+                if noWrappers is None:
+                    noWrappers = not self.options.useHistErrorProp
+                if noWrappers and self.options.useHistErrorProp and not self._warnedNoWrappers:
+                    stderr.write(
+                        "WARNING: --use-hist-error-prop with --no-wrappers: the CMSHistFuncWrapper objects are not saved, "
+                        "so the workspace can't be used for post-fit plots (e.g. FitDiagnostics --saveShapes, PostFitShapesFromWorkspace)\n"
+                    )
+                    self._warnedNoWrappers = True
+            if not noWrappers:
                 for idx in range(pdfs.getSize()):
-                    if self.options.useCMSHistSum:
+                    if not self.options.useHistErrorProp:
                         wrapper = ROOT.CMSHistSumWrapper(
                             pdfs[idx].GetName() + "_wrapper",
                             "",

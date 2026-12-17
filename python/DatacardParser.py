@@ -123,16 +123,25 @@ def addDatacardParserOptions(parser):
     parser.add_option(
         "--no-wrappers",
         dest="noHistFuncWrappers",
-        default=False,
+        default=None,
         action="store_true",
-        help="Do not create and save the CMSHistFuncWrapper objects for autoMCStats-based models (saves time)",
+        help="Do not create and save the wrapper objects for autoMCStats-based models (saves time). "
+        "This is the default with CMSHistSum, which creates them when needed. With --use-hist-error-prop they are saved "
+        "unless this option is given, as a CMSHistErrorPropagator workspace without them can't be used for post-fit plots",
     )
     parser.add_option(
         "--use-histsum",
         dest="useCMSHistSum",
+        default=True,
+        action="store_true",
+        help="Use memory-optimized CMSHistSum instead of CMSHistErrorPropagator. Kept for backward compatibility: this is the default unless --use-hist-error-prop is given",
+    )
+    parser.add_option(
+        "--use-hist-error-prop",
+        dest="useHistErrorProp",
         default=False,
         action="store_true",
-        help="Use memory-optimized CMSHistSum instead of CMSHistErrorPropagator",
+        help="Use CMSHistErrorPropagator instead of the memory-optimized CMSHistSum for autoMCStats-based models",
     )
     parser.add_option(
         "--no-optimize-pdfs",

@@ -139,7 +139,7 @@ jobs:
             COMBINE_COMMAND_2="combine -M FitDiagnostics ws_template-analysis.root  -t -1 --setParameters r=1 --plots  --setParameterRanges r=-1,1"
             OUTDIR=${{ steps.get_output_dir.outputs.OUTPUT_DIR }}
             mkdir -p $OUTDIR/template $OUTDIR/template_codegen
-            text2workspace.py data/ci/template-analysis_shapeInterp.txt -o ws_template-analysis.root --mass 200
+            text2workspace.py data/ci/template-analysis_shapeInterp.txt -o ws_template-analysis.root --mass 200 --use-hist-error-prop
             $COMBINE_COMMAND_1
             $COMBINE_COMMAND_2
             mv higgsCombine*.root fitDiagnostics*.root $OUTDIR/template
@@ -154,7 +154,7 @@ jobs:
             COMBINE_COMMAND_2="combine -M FitDiagnostics ws_template-analysis.root  -t -1 --setParameters r=1 --plots  --setParameterRanges r=-1,1"
             OUTDIR=${{ steps.get_output_dir.outputs.OUTPUT_DIR }}
             mkdir -p $OUTDIR/template_shapeN $OUTDIR/template_shapeN_codegen
-            text2workspace.py data/ci/template-analysis_shapeNInterp.txt -o ws_template-analysis.root --mass 200
+            text2workspace.py data/ci/template-analysis_shapeNInterp.txt -o ws_template-analysis.root --mass 200 --use-hist-error-prop
             $COMBINE_COMMAND_1
             $COMBINE_COMMAND_2
             mv higgsCombine*.root fitDiagnostics*.root $OUTDIR/template_shapeN
@@ -235,7 +235,7 @@ jobs:
             COMBINE_COMMAND="combine -M MultiDimFit ws_template-analysis.root --algo singles  --setParameterRanges r=-1,1"
             OUTDIR=${{ steps.get_output_dir.outputs.OUTPUT_DIR }}
             mkdir -p $OUTDIR/template_large_integrals $OUTDIR/template_large_integrals_codegen
-            text2workspace.py data/ci/templ_datacard_largeYields.txt -o ws_template-analysis.root
+            text2workspace.py data/ci/templ_datacard_largeYields.txt -o ws_template-analysis.root --use-hist-error-prop
             $COMBINE_COMMAND
             mv higgsCombine*.root $OUTDIR/template_large_integrals
             $COMBINE_COMMAND --nllbackend codegen
