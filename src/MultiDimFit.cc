@@ -389,7 +389,7 @@ void MultiDimFit::initOnce(RooWorkspace *w, RooStats::ModelConfig *mc_s) {
 			    specifiedNuis_.push_back(a->GetName());
 		    }
 	    }else{
-		    std::string tmp(saveSpecifiedNuis_.c_str()) ;
+		    std::string tmp(saveSpecifiedNuis_) ;
 		    char* token = strtok(tmp.data(),",") ;
 		    while(token) {
 			    const RooArgSet* group = mc_s->GetWS()->set((std::string("group_") + token).data());
