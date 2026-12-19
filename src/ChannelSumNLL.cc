@@ -341,21 +341,33 @@ void cacheutils::ChannelSumNLL::updateGradientMaps() const {
   m_gradientMapsDirty = false;
 }
 
+#if ROOT_VERSION_CODE >= ROOT_VERSION(6, 43, 0)
+void cacheutils::ChannelSumNLL::gradient(std::span<double> out) const {
+#else
 void cacheutils::ChannelSumNLL::gradient(double *out) const {
+#endif
   if (!m_hasGradient) {
     throw std::logic_error("ChannelSumNLL::gradient() called, but not all likelihood terms provide a gradient");
   }
   if (m_gradientMapsDirty)
     updateGradientMaps();
   syncCategories();
+#if ROOT_VERSION_CODE >= ROOT_VERSION(6, 43, 0)
+  std::fill_n(out.begin(), m_nGradientParams, 0.0);
+#else
   std::fill_n(out, m_nGradientParams, 0.0);
+#endif
 
   for (std::size_t i = 0; i < m_terms.size(); ++i) {
     if (isMasked(i))
       continue;
     std::vector<int> const &map = m_gradientMaps[i];
     m_gradientBuffer.assign(map.size(), 0.0);
+#if ROOT_VERSION_CODE >= ROOT_VERSION(6, 43, 0)
+    m_terms[i]->gradient(std::span<double>(m_gradientBuffer.data(), m_gradientBuffer.size()));
+#else
     m_terms[i]->gradient(m_gradientBuffer.data());
+#endif
     for (std::size_t j = 0; j < map.size(); ++j) {
       if (map[j] >= 0)
         out[map[j]] += m_gradientBuffer[j];  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)

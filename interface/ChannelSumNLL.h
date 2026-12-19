@@ -93,7 +93,11 @@ namespace cacheutils {
     bool hasGradient() const override { return m_hasGradient; }
     /// Gradient in the order of getParameters(nullptr, set, /*stripDisconnected=*/false),
     /// as RooMinimizer expects it. Masked channels don't contribute.
+#if ROOT_VERSION_CODE >= ROOT_VERSION(6, 43, 0)
+    void gradient(std::span<double> out) const override;
+#else
     void gradient(double *out) const override;
+#endif
 
     void setZeroPoint() override;
     void clearZeroPoint() override;

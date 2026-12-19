@@ -1,6 +1,7 @@
 #include "../interface/MultiDimFit.h"
 #include <stdexcept>
 #include <cmath>
+#include <cstring>
 
 #include "TMath.h"
 #include "TFile.h"
@@ -351,9 +352,8 @@ void MultiDimFit::initOnce(RooWorkspace *w, RooStats::ModelConfig *mc_s) {
     }
 
     if(saveSpecifiedFuncs_!=""){
-	    char tmp[10240] ;
-	    strlcpy(tmp,saveSpecifiedFuncs_.c_str(),10240) ;
-	    char* token = strtok(tmp,",") ;
+	    std::string tmp(saveSpecifiedFuncs_);
+	    char* token = strtok(tmp.data(),",") ;
 	    while(token) {
 		    RooAbsArg *a = w->arg(token);
 		    if (a == 0) throw std::invalid_argument(std::string("function ")+token+" not in model.");
@@ -367,9 +367,8 @@ void MultiDimFit::initOnce(RooWorkspace *w, RooStats::ModelConfig *mc_s) {
 	    }
     }
     if(saveSpecifiedIndex_!=""){
-	    char tmp[10240] ;
-	    strlcpy(tmp,saveSpecifiedIndex_.c_str(),10240) ;
-	    char* token = strtok(tmp,",") ;
+	    std::string tmp(saveSpecifiedIndex_);
+	    char* token = strtok(tmp.data(),",") ;
 	    while(token) {
 		    RooCategory *rrv = w->cat(token);
 		    if (rrv == 0) throw std::invalid_argument(std::string("function ")+token+" not a RooCategory.");
@@ -390,9 +389,8 @@ void MultiDimFit::initOnce(RooWorkspace *w, RooStats::ModelConfig *mc_s) {
 			    specifiedNuis_.push_back(a->GetName());
 		    }
 	    }else{
-		    char tmp[10240] ;
-		    strlcpy(tmp,saveSpecifiedNuis_.c_str(),10240) ;
-		    char* token = strtok(tmp,",") ;
+		    std::string tmp(saveSpecifiedNuis_) ;
+		    char* token = strtok(tmp.data(),",") ;
 		    while(token) {
 			    const RooArgSet* group = mc_s->GetWS()->set((std::string("group_") + token).data());
 			    if (group){
