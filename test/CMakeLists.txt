@@ -460,6 +460,10 @@ ADD_COMBINE_TEST(fitdiagnostics_prefit_nuisances
   DIFFCMD python3 ${CMAKE_CURRENT_SOURCE_DIR}/numdiff.py --rtol 0.01
 )
 
+COMBINE_ADD_TEST(test_diff_nuisances_py
+    COMMAND python3 ${REPO}/test/test_diff_nuisances.py
+)
+
 # ModelTools.py
 COMBINE_ADD_TEST(test_model_tools_py
     COMMAND python3 ${REPO}/test/test_model_tools.py
