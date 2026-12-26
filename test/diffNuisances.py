@@ -192,7 +192,6 @@ fpf_s = fit_s.floatParsFinal()
 
 pulls = []
 
-nuis_p_i = 0
 title = "pull" if options.pullDef else "#theta"
 
 """
@@ -212,22 +211,27 @@ def getGraph(hist,shift):
 # Compile regex object, since we will be checking regex patterns several times.
 regex_NP_obj = re.compile(options.regex)
 
-np_count = 0
-for i in range(fpf_s.getSize()):
-    nuis_s = fpf_s.at(i)
-    name = nuis_s.GetName()
-    if bool(regex_NP_obj.match(name)):
-        np_count += 1
+if options.plotfile:
+    # The two fits can have different floating parameters. Give each plotted
+    # nuisance one bin, even if it is absent from the background-only fit.
+    plot_bins = {}
+    for param in fpf_s:
+        name = param.GetName()
+        if regex_NP_obj.match(name) and prefit.find(name):
+            plot_bins[name] = len(plot_bins) + 1
 
-# Also make histograms for pull distributions:
-hist_fit_b = ROOT.TH1F("fit_b", "B-only fit Nuisances;;%s " % title, np_count, 0, np_count)
-hist_fit_s = ROOT.TH1F("fit_s", "S+B fit Nuisances   ;;%s " % title, np_count, 0, np_count)
-hist_prefit = ROOT.TH1F("prefit_nuisancs", "Prefit Nuisances    ;;%s " % title, np_count, 0, np_count)
-# Store also the *asymmetric* uncertainties
-gr_fit_b = ROOT.TGraphAsymmErrors()
-gr_fit_b.SetTitle("fit_b_g")
-gr_fit_s = ROOT.TGraphAsymmErrors()
-gr_fit_s.SetTitle("fit_b_s")
+    np_count = len(plot_bins)
+    if np_count:
+        hist_fit_b = ROOT.TH1F("fit_b", "B-only fit Nuisances;;%s " % title, np_count, 0, np_count)
+        hist_fit_s = ROOT.TH1F("fit_s", "S+B fit Nuisances   ;;%s " % title, np_count, 0, np_count)
+        hist_prefit = ROOT.TH1F("prefit_nuisancs", "Prefit Nuisances    ;;%s " % title, np_count, 0, np_count)
+        gr_fit_b = ROOT.TGraphAsymmErrors()
+        gr_fit_b.SetTitle("fit_b_g")
+        gr_fit_s = ROOT.TGraphAsymmErrors()
+        gr_fit_s.SetTitle("fit_b_s")
+        for name, index in plot_bins.items():
+            for hist in (hist_prefit, hist_fit_b, hist_fit_s):
+                hist.GetXaxis().SetBinLabel(index, name)
 
 if not options.skipFitS:
     error_poi = fpf_s.find(options.poi).getError()
@@ -305,49 +309,22 @@ for i in range(fpf_s.getSize()):
             else:
                 row += ["%+.2f +%.2f %.2f" % (nx, neu, ned)]
 
-            if nuis_p is not None:
-                if options.plotfile:
-                    if fit_name == "b":
-                        nuis_p_i += 1
-                        if options.pullDef and nuis_p is not None:
-                            # nx,ned,neu = CP.returnPullAsym(options.pullDef,nuis_x.getVal(),mean_p,nuis_x.getErrorHi(),sigma_pu,abs(nuis_x.getErrorLo()),abs(sigma_pd))
-                            gr_fit_b.SetPoint(nuis_p_i - 1, nuis_p_i - 0.5 + 0.1, nx)
-                            gr_fit_b.SetPointError(nuis_p_i - 1, 0, 0, ned, neu)
-                        else:
-                            gr_fit_b.SetPoint(nuis_p_i - 1, nuis_p_i - 0.5 + 0.1, nuis_x.getVal())
-                            gr_fit_b.SetPointError(
-                                nuis_p_i - 1,
-                                0,
-                                0,
-                                abs(nuis_x.getErrorLo()),
-                                nuis_x.getErrorHi(),
-                            )
-                        hist_fit_b.SetBinContent(nuis_p_i, nuis_x.getVal())
-                        hist_fit_b.SetBinError(nuis_p_i, nuis_x.getError())
-                        hist_fit_b.GetXaxis().SetBinLabel(nuis_p_i, name)
-                        gr_fit_b.GetXaxis().SetBinLabel(nuis_p_i, name)
-                    if fit_name == "s":
-                        if options.pullDef and nuis_p is not None:
-                            # nx,ned,neu = CP.returnPullAsym(options.pullDef,nuis_x.getVal(),mean_p,nuis_x.getErrorHi(),sigma_pu,abs(nuis_x.getErrorLo()),abs(sigma_pd))
-                            gr_fit_s.SetPoint(nuis_p_i - 1, nuis_p_i - 0.5 - 0.1, nx)
-                            gr_fit_s.SetPointError(nuis_p_i - 1, 0, 0, ned, neu)
-                        else:
-                            gr_fit_s.SetPoint(nuis_p_i - 1, nuis_p_i - 0.5 - 0.1, nuis_x.getVal())
-                            gr_fit_s.SetPointError(
-                                nuis_p_i - 1,
-                                0,
-                                0,
-                                abs(nuis_x.getErrorLo()),
-                                nuis_x.getErrorHi(),
-                            )
-                        hist_fit_s.SetBinContent(nuis_p_i, nuis_x.getVal())
-                        hist_fit_s.SetBinError(nuis_p_i, nuis_x.getError())
-                        hist_fit_s.GetXaxis().SetBinLabel(nuis_p_i, name)
-                        gr_fit_s.GetXaxis().SetBinLabel(nuis_p_i, name)
-                    hist_prefit.SetBinContent(nuis_p_i, mean_p)
-                    hist_prefit.SetBinError(nuis_p_i, sigma_p)
-                    hist_prefit.GetXaxis().SetBinLabel(nuis_p_i, name)
+            if options.plotfile and name in plot_bins:
+                index = plot_bins[name]
+                hist, graph, offset = (hist_fit_b, gr_fit_b, 0.1) if fit_name == "b" else (hist_fit_s, gr_fit_s, -0.1)
+                hist.SetBinContent(index, nuis_x.getVal())
+                hist.SetBinError(index, nuis_x.getError())
+                point = graph.GetN()
+                graph.SetPoint(point, index - 0.5 + offset, nx)
+                if options.pullDef:
+                    graph.SetPointError(point, 0, 0, ned, neu)
+                else:
+                    graph.SetPointError(point, 0, 0, abs(nuis_x.getErrorLo()), nuis_x.getErrorHi())
+                if fit_name == "s":
+                    hist_prefit.SetBinContent(index, mean_p)
+                    hist_prefit.SetBinError(index, sigma_p)
 
+            if nuis_p is not None:
                 if sigma_p > 0:
                     if options.pullDef:
                         valShift = nx
@@ -374,7 +351,7 @@ for i in range(fpf_s.getSize()):
                 else:
                     row[-1] = " %+4.2f, %4.2f" % (valShift, sigShift)
 
-                if fit_name == "b":
+                if fit_name == "b" and nuis_p:
                     pulls.append(valShift)
 
                 if abs(valShift) > options.vtol2 or abs(sigShift - 1) > options.stol2:
@@ -605,6 +582,11 @@ if options.plotfile:
     histogram.Draw("pe")
     fout.WriteTObject(canvas)
 
+    if not plot_bins:
+        print("No matching nuisance parameters with prefit values to plot.", file=stderr)
+        fout.Close()
+        exit(0)
+
     canvas_nuis = ROOT.TCanvas("nuisances", "nuisances", 900, 600)
     hist_fit_e_s = hist_fit_s.Clone("errors_s")
     hist_fit_e_b = hist_fit_b.Clone("errors_b")
@@ -628,7 +610,7 @@ if options.plotfile:
     hist_prefit.SetMinimum(-3)
     hist_prefit.Draw("E2")
     hist_prefit.Draw("histsame")
-    if not options.skipFitB:
+    if not options.skipFitB and gr_fit_b.GetN():
         gr_fit_b.Draw("EPsame")
     if not options.skipFitS:
         gr_fit_s.Draw("EPsame")
@@ -639,7 +621,7 @@ if options.plotfile:
     leg.SetFillColor(0)
     leg.SetTextFont(42)
     leg.AddEntry(hist_prefit, "Prefit", "FL")
-    if not options.skipFitB:
+    if not options.skipFitB and gr_fit_b.GetN():
         leg.AddEntry(gr_fit_b, "B-only fit", "EPL")
     if not options.skipFitS:
         leg.AddEntry(gr_fit_s, "S+B fit", "EPL")

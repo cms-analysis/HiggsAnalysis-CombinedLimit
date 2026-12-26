@@ -86,6 +86,8 @@ For each of those parameters, it will print out
 
 The script has several options to toggle the thresholds used to decide whether a parameter has changed significantly, to get the printout of the absolute value of the nuisance parameters, and to get the output in another format for use on a webpage or in a note (the supported formats are `html`, `latex`, `twiki`). To print *all* of the parameters, use the option `--all`. 
 
+Use `-g plots.root` to save the nuisance plots. Each floating parameter in the signal-plus-background fit with a pre-fit entry and a name matching `--regex` gets one bin. The reporting thresholds only affect the printed table. If no parameters match, the file contains only the empty pull distribution.
+
 An example of using this script is shown below, 
 
 ```sh
