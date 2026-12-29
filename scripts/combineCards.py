@@ -152,21 +152,10 @@ def replace_keywords(list_shapelines):
 
 
 def compareParamSystLines(a, b):
+    # a and b are the arguments of a param line: mean, sigma (or -sigma/+sigma) and an optional range, which is not compared
     if float(a[0]) != float(b[0]):
         return False
-    if "/" in a[1]:
-        if "/" not in b[1]:
-            return False
-        a1, a2 = a[1].split("/")
-        b1, b2 = b[1].split("/")
-        if float(a1) != float(b1):
-            return False
-        if float(a2) != float(b2):
-            return False
-    else:
-        if float(a[1]) != float(a[1]):
-            return False
-    return True
+    return [float(x) for x in a[1].split("/")] == [float(x) for x in b[1].split("/")]
 
 
 cmax = 5  # column width
@@ -218,7 +207,7 @@ for ich, fname in enumerate(args):
             if lsyst in paramSysts:
                 # if paramSysts[lsyst] != pdfargs:
                 if not compareParamSystLines(paramSysts[lsyst], pdfargs):
-                    raise RuntimeError("Parameter uncertainty %s mismatch between cards, %g != %g" % lsyst)
+                    raise RuntimeError("Parameter uncertainty %s mismatch between cards, %s != %s" % (lsyst, " ".join(paramSysts[lsyst]), " ".join(pdfargs)))
             else:
                 paramSysts[lsyst] = pdfargs
             continue

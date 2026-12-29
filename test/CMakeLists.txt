@@ -460,6 +460,11 @@ ADD_COMBINE_TEST(fitdiagnostics_prefit_nuisances
   DIFFCMD python3 ${CMAKE_CURRENT_SOURCE_DIR}/numdiff.py --rtol 0.01
 )
 
+# combineCards.py must reject cards with different priors for the same param
+COMBINE_ADD_TEST(combine_cards_param
+  COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/combine_cards_param.py
+)
+
 # ModelTools.py
 COMBINE_ADD_TEST(test_model_tools_py
     COMMAND python3 ${REPO}/test/test_model_tools.py
