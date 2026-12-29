@@ -10,15 +10,15 @@ import sys
 
 import ROOT
 
-# Each shapes line reads the histograms of its own directory in shapes.root
+# Each shapes line reads the histograms of its own directory in combine_cards_shapes.root
 CARD_A = """imax 3
 jmax 1
 kmax 1
 ---
-shapes *    star  shapes.root channel/$PROCESS      channel/$PROCESS_$SYSTEMATIC
-shapes sig  named shapes.root named/$CHANNEL_$PROCESS named/$CHANNEL_$PROCESS_$SYSTEMATIC
-shapes bkg  *     shapes.root process/$PROCESS      process/$PROCESS_$SYSTEMATIC
-shapes *    *     shapes.root any/$PROCESS          any/$PROCESS_$SYSTEMATIC
+shapes *    star  combine_cards_shapes.root channel/$PROCESS      channel/$PROCESS_$SYSTEMATIC
+shapes sig  named combine_cards_shapes.root named/$CHANNEL_$PROCESS named/$CHANNEL_$PROCESS_$SYSTEMATIC
+shapes bkg  *     combine_cards_shapes.root process/$PROCESS      process/$PROCESS_$SYSTEMATIC
+shapes *    *     combine_cards_shapes.root any/$PROCESS          any/$PROCESS_$SYSTEMATIC
 ---
 bin         star named none
 observation -1   -1    -1
@@ -35,8 +35,8 @@ CARD_B = """imax 1
 jmax 1
 kmax 1
 ---
-shapes *        only shapes.root channel/$PROCESS channel/$PROCESS_$SYSTEMATIC
-shapes data_obs *    shapes.root process/$PROCESS
+shapes *        only combine_cards_shapes.root channel/$PROCESS channel/$PROCESS_$SYSTEMATIC
+shapes data_obs *    combine_cards_shapes.root process/$PROCESS
 ---
 bin         only
 observation -1
@@ -59,19 +59,23 @@ HISTOGRAMS = [
 
 # name, arguments of combineCards.py, and for each channel of the combined card the original card and channel
 CASES = [
-    ("one", ["shapes_a.txt"], {"ch1_star": ("a", "star"), "ch1_named": ("a", "named"), "ch1_none": ("a", "none")}),
+    ("one", ["combine_cards_shapes_a.txt"], {"ch1_star": ("a", "star"), "ch1_named": ("a", "named"), "ch1_none": ("a", "none")}),
     (
         "two_renamed",
-        ["left=shapes_a.txt", "right=shapes_b.txt"],
+        ["left=combine_cards_shapes_a.txt", "right=combine_cards_shapes_b.txt"],
         {"left_star": ("a", "star"), "left_named": ("a", "named"), "left_none": ("a", "none"), "right": ("b", "only")},
     ),
-    ("exclude", ["--xc=named", "shapes_a.txt", "shapes_b.txt"], {"ch1_star": ("a", "star"), "ch1_none": ("a", "none"), "ch2": ("b", "only")}),
-    ("include", ["--ic=star", "shapes_a.txt"], {"ch1_star": ("a", "star")}),
+    (
+        "exclude",
+        ["--xc=named", "combine_cards_shapes_a.txt", "combine_cards_shapes_b.txt"],
+        {"ch1_star": ("a", "star"), "ch1_none": ("a", "none"), "ch2": ("b", "only")},
+    ),
+    ("include", ["--ic=star", "combine_cards_shapes_a.txt"], {"ch1_star": ("a", "star")}),
 ]
 
 
 def make_histograms():
-    f = ROOT.TFile("shapes.root", "RECREATE")
+    f = ROOT.TFile("combine_cards_shapes.root", "RECREATE")
     for directory, prefix, yields, size in HISTOGRAMS:
         f.mkdir(directory).cd()
         for process, total in zip(["sig", "bkg", "data_obs"], yields):
@@ -86,8 +90,8 @@ def make_histograms():
 def get_yields(name):
     """Run text2workspace.py on shapes_<name>.txt and return, for each channel,
     the data yield and the expected yields for alpha = 0 and 1."""
-    subprocess.run(["text2workspace.py", f"shapes_{name}.txt", "-o", f"shapes_{name}.root"], check=True, stdout=subprocess.DEVNULL)
-    f = ROOT.TFile(f"shapes_{name}.root")
+    subprocess.run(["text2workspace.py", f"combine_cards_shapes_{name}.txt", "-o", f"combine_cards_shapes_{name}.root"], check=True, stdout=subprocess.DEVNULL)
+    f = ROOT.TFile(f"combine_cards_shapes_{name}.root")
     w = f.Get("w")
     channels = [str(channel) for channel, _ in w.cat("CMS_channel")]
     yields = {}
@@ -105,14 +109,14 @@ def main():
     make_histograms()
     original = {}
     for name, card in [("a", CARD_A), ("b", CARD_B)]:
-        with open(f"shapes_{name}.txt", "w") as f:
+        with open(f"combine_cards_shapes_{name}.txt", "w") as f:
             f.write(card)
         original[name] = get_yields(name)
         print(name, original[name])
 
     failures = []
     for name, args, channels in CASES:
-        with open(f"shapes_{name}.txt", "w") as f:
+        with open(f"combine_cards_shapes_{name}.txt", "w") as f:
             subprocess.run(["combineCards.py"] + args, check=True, stdout=f)
         combined = get_yields(name)
         ok = combined.keys() == channels.keys()
