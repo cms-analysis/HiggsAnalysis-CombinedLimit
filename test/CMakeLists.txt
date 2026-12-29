@@ -219,6 +219,11 @@ COMBINE_ADD_TEST(observed_norm_check
   COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/observed_norm_check.py
 )
 
+# combineCards.py must keep the shapes of each process when wildcards overlap
+COMBINE_ADD_TEST(combine_cards_shapes
+  COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/combine_cards_shapes.py
+)
+
 # RooMultiPdf
 if(NOT CMSSW_VERSION MATCHES "^CMSSW_11")
   # This test does not work with the ROOT 6.22 of CMSSW_11; the condition is

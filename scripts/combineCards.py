@@ -340,7 +340,8 @@ for ich, fname in enumerate(args):
                     xrep[0] = dirname + "/" + xrep[0]
                 shapeLines.append((p, bout, xrep))
             for p, x in p2sMapD.items():
-                if p in p2sMap:
+                # as in ShapeTools.getShape, any entry of the channel, including its "*" process, comes before those of the "*" channel
+                if p in p2sMap or "*" in p2sMap:
                     continue
                 xrep = [xi.replace("$CHANNEL", b) for xi in x]
                 if xrep[0] != "FAKE" and dirname != "" and not xrep[0].startswith("/"):
