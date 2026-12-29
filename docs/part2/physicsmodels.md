@@ -98,9 +98,13 @@ def getHiggsSignalYieldScale(self,production,decay, energy):
   if production == "ggH": return ("r_ggH" if "ggH" in self.modes else 1)
   if production == "qqH": return ("r_qqH" if "qqH" in self.modes else 1)
   if production == "ttH": return ("r_ttH" if "ttH" in self.modes else ("r_ggH" if self.ttHasggH else 1))
-  if production in [ "WH", "ZH", "VH" ]: return ("r_VH" if "VH" in self.modes else 1)
+  if production == "WH" and "WH" in self.modes: return "r_WH"
+  if production in [ "ZH", "ggZH" ] and "ZH" in self.modes: return "r_ZH"
+  if production in [ "WH", "ZH", "ggZH", "VH" ]: return ("r_VH" if "VH" in self.modes else 1)
   raise RuntimeError, "Unknown production mode '%s'" % production
 ```
+
+The production modes that get their own parameter are chosen with `--PO modes=`, for example `--PO modes=ggH,qqH,WH,ZH,ttH`. The default is `ggH,qqH,VH,ttH`. A signal process without a matching parameter is not scaled.
 
 You should note that `text2workspace` will look for the python module in `PYTHONPATH`. If you want to keep your model local, you'll need to add the location of the python file to `PYTHONPATH`.
 

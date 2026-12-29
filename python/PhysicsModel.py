@@ -416,7 +416,7 @@ class FloatingXSHiggs(SMLikeHiggsModel):
 
     def __init__(self):
         SMLikeHiggsModel.__init__(self)  # not using 'super(x,self).__init__' since I don't understand it
-        self.modes = SM_HIGG_PROD
+        self.modes = ["ggH", "qqH", "VH", "ttH"]
         self.mHRange = []
         self.ggHRange = ["0", "4"]
         self.qqHRange = ["0", "10"]
@@ -541,6 +541,10 @@ class FloatingXSHiggs(SMLikeHiggsModel):
             return "r_qqH" if "qqH" in self.modes else 1
         if production in ["ttH", "tHq", "tHW"]:
             return "r_ttH" if "ttH" in self.modes else ("r_ggH" if self.ttHasggH else 1)
+        if production in ["WPlusH", "WMinusH", "WH"] and "WH" in self.modes:
+            return "r_WH"
+        if production in ["ZH", "ggZH"] and "ZH" in self.modes:
+            return "r_ZH"
         if production in ["WPlusH", "WMinusH", "WH", "ZH", "VH", "ggZH"]:
             return "r_VH" if "VH" in self.modes else 1
         raise RuntimeError("Unknown production mode '%s'" % production)
