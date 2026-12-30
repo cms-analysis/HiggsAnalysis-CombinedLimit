@@ -58,7 +58,8 @@ def quadratureAdd(pdf, val1, val2, context=None):
         if log(val1) * log(val2) < 0:
             raise RuntimeError(f"Can't add in quadrature nuisances of pdf {pdf} with values {val1}, {val2} that go in different directions (at {context})")
         ret = exp(hypot(abs(log(val1)), abs(log(val2))))
-        return ret if val1 > 1 else 1.0 / ret
+        # either value can be exactly 1 (one side of an asymmetric value), so the direction can come from val1 or val2
+        return ret if val1 > 1 or val2 > 1 else 1.0 / ret
     else:
         raise RuntimeError(f"Quadrature add not implemented for pdf {pdf} (at {context})")
 
