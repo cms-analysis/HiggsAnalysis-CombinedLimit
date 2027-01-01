@@ -178,6 +178,12 @@ COMBINE_ADD_TEST(counting_datacard_from_csv
 )
 # set_property(GLOBAL APPEND PROPERTY ALL_COMBINE_COMMANDS "combineTool.py -M MultiDimFit toy-hgg-125.root --fromfile fixed.csv >> references/counting_datacard_from_csv.out")
 
+# floatingXSHiggs must scale each signal process with the parameter of its own
+# production mode, also when WH and ZH are split (issue #224)
+COMBINE_ADD_TEST(floating_xs_higgs
+  COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/floating_xs_higgs.py
+)
+
 # Parametric analysis
 ADD_COMBINE_TEST(parametric_analysis
   T2W_COMMAND
