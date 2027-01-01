@@ -551,6 +551,12 @@ COMBINE_ADD_TEST(LHC-Higgs-coupling-models-text2workspace
     # No meaningful output. We just check that it runs.
 )
 
+# The models in TwoHiggsModels.py must build a workspace in which each signal process
+# has the scaling given in the documentation
+COMBINE_ADD_TEST(two_higgs_models
+  COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/two_higgs_models.py
+)
+
 COMBINE_ADD_TEST(hzz4l-significance
     COMMAND combine -M Significance ${REPO}/test/inputs/hzz4l_datacard.txt
     CHECKOUT OUTPUT hzz4l-significance.out OUTREF ${CMAKE_CURRENT_SOURCE_DIR}/references/hzz4l-significance.out
