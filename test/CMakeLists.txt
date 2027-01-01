@@ -619,6 +619,12 @@ set_property(GLOBAL APPEND PROPERTY ALL_COMBINE_COMMANDS
 )
 
 
+# ratioBRSMHiggs and floatingXSBRHiggs must build a workspace in which each signal
+# process is scaled by the right parameters
+COMBINE_ADD_TEST(higgs_br_models
+  COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/higgs_br_models.py
+)
+
 # AsymptoticLimits directly on a text datacard. This is deliberately close to
 # the asymptotic_limits test above: the point is to exercise the path where
 # combine itself converts the text datacard to a workspace on the fly, which
