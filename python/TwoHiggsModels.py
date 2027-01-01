@@ -1,6 +1,7 @@
 import re
 
 from HiggsAnalysis.CombinedLimit.PhysicsModel import *
+from HiggsAnalysis.CombinedLimit.SMHiggsBuilder import SMHiggsBuilder
 
 
 ### Scale the signal higgs at MH by 'r'
@@ -236,7 +237,7 @@ class SingletMixing(TwoHiggsBase):
         poi = "r"
         # and of the SM one
         if self.withBSM and self.useVisibleMu:
-            self.modelBuilder.factory_('expr::one_minus_r("max(0,1-@0/(1-@1))", r, BR_BSM[0,0,1])')
+            self.modelBuilder.factory_('expr::one_minus_r("max(0.,1-@0/(1-@1))", r, BR_BSM[0,0,1])')
         else:
             self.modelBuilder.factory_('expr::one_minus_r("(1-@0)", r)')
         # if BSM decays are allowed
@@ -278,10 +279,10 @@ class SingletMixingForExclusion(TwoHiggsBase):
         poi = "r,x"
         # take care of the searched-for Higgs yield
         if self.withBSM:
-            self.modelBuilder.factory_('expr::r_times_BR_times_not_x("@0*max(0,1-@1)*(1-@2)", r, x, BR_BSM[0,0,1])')
+            self.modelBuilder.factory_('expr::r_times_BR_times_not_x("@0*max(0.,1-@1)*(1-@2)", r, x, BR_BSM[0,0,1])')
             poi += ",BR_BSM"
         else:
-            self.modelBuilder.factory_('expr::r_times_not_x("@0*max(0,1-@1)", r, x)')
+            self.modelBuilder.factory_('expr::r_times_not_x("@0*max(0.,1-@1)", r, x)')
         # and of the SM one
         self.modelBuilder.factory_('expr::r_times_x("@0*@1", r, x)')
         # take care of masses
@@ -317,7 +318,14 @@ class TwoHiggsCvCf(TwoHiggsBase):
         self.modelBuilder.doVar(f"CV[1,{self.cVRange[0]},{self.cVRange[1]}]")
         self.modelBuilder.doVar(f"CF[1,{self.cFRange[0]},{self.cFRange[1]}]")
 
-        self.modelBuilder.doSet("POI", "CV,CF")
+        poi = "CV,CF"
+        # the tables for the hgg and hzg scalings only cover this range, outside of it the yields would be NaN
+        masses = [float(m) for m in self.mHRange] or [self.options.mass]
+        if min(masses) < 123 or max(masses) > 129:
+            raise RuntimeError(f"twoHiggsCvCf only works for MH between 123 and 129 GeV, but MH is {' to '.join(map(str, masses))}")
+        # take care of masses, the scalings below depend on MH
+        poi += self.doMasses()
+        self.modelBuilder.doSet("POI", poi)
 
         self.modelBuilder.factory_('expr::CV_SM("sqrt(1-@0*@0)", CV)')
         self.modelBuilder.factory_('expr::CF_SM("(1-@0*@1)/@2", CV, CF, CV_SM)')
@@ -328,7 +336,7 @@ class TwoHiggsCvCf(TwoHiggsBase):
     def setup(self):
         self.decayScaling = {
             "hgg": "hgg",
-            "hZg": "hZg",
+            "hzg": "hzg",
             "hww": "hvv",
             "hzz": "hvv",
             "hbb": "hff",
@@ -343,8 +351,12 @@ class TwoHiggsCvCf(TwoHiggsBase):
             "VH": "CV",
         }
 
-        self.SMH.makeScaling("hgg", Cb="CF", Ctop="CF", CW="CV", Ctau="CF")
-        self.SMH.makeScaling("hZg", Cb="CF", Ctop="CF", CW="CV", Ctau="CF")
+        # ROOT before 6.42 mixes up the arguments of a formula read from a file if one of them
+        # is repeated, so every coupling needs its own name even if they all equal CF
+        self.modelBuilder.factory_('expr::TwoHiggsCvCf_Cb("@0", CF)')
+        self.modelBuilder.factory_('expr::TwoHiggsCvCf_Ctau("@0", CF)')
+        for d in ["hgg", "hzg"]:
+            self.SMH.makeScaling(d, Cb="TwoHiggsCvCf_Cb", Ctop="CF", CW="CV", Ctau="TwoHiggsCvCf_Ctau")
 
         ## partial widths, normalized to the SM one, for decays scaling with F, V and total
         for d in [
@@ -356,42 +368,44 @@ class TwoHiggsCvCf(TwoHiggsBase):
             "hgluglu",
             "htoptop",
             "hgg",
-            "hZg",
+            "hzg",
             "hmm",
             "hss",
         ]:
             self.SMH.makeBR(d)
         self.modelBuilder.factory_(
-            'expr::2HCvCf_Gscal_sumf("@0*@0 * (@1+@2+@3+@4+@5+@6+@7)", CF, SM_BR_hbb, SM_BR_htt, SM_BR_hcc, SM_BR_htoptop, SM_BR_hgluglu, SM_BR_hmm, SM_BR_hss)'
+            'expr::TwoHiggsCvCf_Gscal_sumf("@0*@0 * (@1+@2+@3+@4+@5+@6+@7)", CF, SM_BR_hbb, SM_BR_htt, SM_BR_hcc, SM_BR_htoptop, SM_BR_hgluglu, SM_BR_hmm, SM_BR_hss)'
         )
-        self.modelBuilder.factory_('expr::2HCvCf_Gscal_sumv("@0*@0 * (@1+@2)", CV, SM_BR_hww, SM_BR_hzz)')
-        self.modelBuilder.factory_('expr::2HCvCf_Gscal_gg("@0 * @1", Scaling_hgg, SM_BR_hgg)')
-        self.modelBuilder.factory_('expr::2HCvCf_Gscal_Zg("@0 * @1", Scaling_hZg, SM_BR_hZg)')
-        self.modelBuilder.factory_("sum::2HCvCf_Gscal_tot(2HCvCf_Gscal_sumf, 2HCvCf_Gscal_sumv, 2HCvCf_Gscal_gg, 2HCvCf_Gscal_Zg)")
+        self.modelBuilder.factory_('expr::TwoHiggsCvCf_Gscal_sumv("@0*@0 * (@1+@2)", CV, SM_BR_hww, SM_BR_hzz)')
+        self.modelBuilder.factory_('expr::TwoHiggsCvCf_Gscal_gg("@0 * @1", Scaling_hgg, SM_BR_hgg)')
+        self.modelBuilder.factory_('expr::TwoHiggsCvCf_Gscal_Zg("@0 * @1", Scaling_hzg, SM_BR_hzg)')
+        self.modelBuilder.factory_(
+            "sum::TwoHiggsCvCf_Gscal_tot(TwoHiggsCvCf_Gscal_sumf, TwoHiggsCvCf_Gscal_sumv, TwoHiggsCvCf_Gscal_gg, TwoHiggsCvCf_Gscal_Zg)"
+        )
         ## BRs, normalized to the SM ones: they scale as (coupling/coupling_SM)^2 / (totWidth/totWidthSM)^2
-        self.modelBuilder.factory_('expr::2HCvCf_BRscal_hgg("@0/@1", Scaling_hgg, 2HCvCf_Gscal_tot)')
-        self.modelBuilder.factory_('expr::2HCvCf_BRscal_hZg("@0/@1", Scaling_hZg, 2HCvCf_Gscal_tot)')
-        self.modelBuilder.factory_('expr::2HCvCf_BRscal_hff("@0*@0/@1", CF, 2HCvCf_Gscal_tot)')
-        self.modelBuilder.factory_('expr::2HCvCf_BRscal_hvv("@0*@0/@1", CV, 2HCvCf_Gscal_tot)')
+        self.modelBuilder.factory_('expr::TwoHiggsCvCf_BRscal_hgg("@0/@1", Scaling_hgg, TwoHiggsCvCf_Gscal_tot)')
+        self.modelBuilder.factory_('expr::TwoHiggsCvCf_BRscal_hzg("@0/@1", Scaling_hzg, TwoHiggsCvCf_Gscal_tot)')
+        self.modelBuilder.factory_('expr::TwoHiggsCvCf_BRscal_hff("@0*@0/@1", CF, TwoHiggsCvCf_Gscal_tot)')
+        self.modelBuilder.factory_('expr::TwoHiggsCvCf_BRscal_hvv("@0*@0/@1", CV, TwoHiggsCvCf_Gscal_tot)')
 
     def getHiggsYieldScaleSM(self, production, decay, energy):
-        name = f"2HCvCf_XSBRscal_{production}_{decay}"
+        name = f"TwoHiggsCvCf_XSBRscal_{production}_{decay}"
         if self.modelBuilder.out.function(name):
             return name
 
         XSscal = self.productionScaling[production]
         BRscal = self.decayScaling[decay]
-        self.modelBuilder.factory_(f'expr::{name}("@0*@0 * @1", {XSscal}, 2HCvCf_BRscal_{BRscal})')
+        self.modelBuilder.factory_(f'expr::{name}("@0*@0 * @1", {XSscal}, TwoHiggsCvCf_BRscal_{BRscal})')
         return name
 
     def getHiggsYieldScale(self, production, decay, energy):
-        name = f"2HCvCf_XSBRscal_{production}_{decay}"
+        name = f"TwoHiggsCvCf_XSBRscal_{production}_{decay}"
         if self.modelBuilder.out.function(name):
             return name
 
         XSscal = self.productionScaling[production]
         BRscal = self.decayScaling[decay]
-        self.modelBuilder.factory_(f'expr::{name}("@0*@0 * @1", {XSscal}, 2HCvCf_BRscal_{BRscal})')
+        self.modelBuilder.factory_(f'expr::{name}("@0*@0 * @1", {XSscal}, TwoHiggsCvCf_BRscal_{BRscal})')
         return name
 
 
