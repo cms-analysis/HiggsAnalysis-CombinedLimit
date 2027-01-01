@@ -823,6 +823,12 @@ class FloatingXSBRHiggs(SMLikeHiggsModel):
             else:
                 print("MH (not there before) will be assumed to be", self.options.mass)
                 self.modelBuilder.doVar("MH[%g]" % self.options.mass)
+        # --- Signal strengths, created by getHiggsSignalYieldScale for the processes in the datacard ----
+        for b in self.DC.bins:
+            for p in self.DC.exp[b]:
+                if self.DC.exp[b][p] != 0:
+                    self.getYieldScale(b, p)
+        self.modelBuilder.doSet("POI", ",".join(self.poiNames))
 
     def getHiggsSignalYieldScale(self, production, decay, energy):
         prod = "VH" if production in ["VH", "WH", "WPlusH", "WMinusH", "ZH", "ggZH"] else production
@@ -831,9 +837,6 @@ class FloatingXSBRHiggs(SMLikeHiggsModel):
             self.poiNames += [name]
             self.modelBuilder.doVar(name + "[1,0,10]")
         return name
-
-    def done(self):
-        self.modelBuilder.doSet("POI", ",".join(self.poiNames))
 
 
 class DoubleRatioHiggs(SMLikeHiggsModel):
@@ -916,12 +919,21 @@ class RatioBRSMHiggs(SMLikeHiggsModel):
                     raise RuntimeError("Higgs mass range definition requires two extrema.")
                 elif float(self.mHRange[0]) >= float(self.mHRange[1]):
                     raise RuntimeError("Extrema for Higgs mass range defined with inverterd order. Second must be larger than the first.")
-        self.numerators = tuple(self.modes - {self.denominator})
-        print("denominator: ", self.denominator)
-        print("numerators: ", self.numerators)
 
     def doParametersOfInterest(self):
         """Create POI out of signal strength, MH and BR's"""
+
+        # only the decays in the datacard, because a fit cannot determine the other ratios
+        decays = set()
+        for b in self.DC.bins:
+            for p in self.DC.exp[b]:
+                if self.DC.isSignal[p] and self.DC.exp[b][p] != 0:
+                    decays.add(getHiggsProdDecMode(b, p, self.options)[1])
+        self.numerators = tuple(m for m in self.modes if m in decays and m != self.denominator)
+        print("denominator: ", self.denominator)
+        print("numerators: ", self.numerators)
+        if self.denominator not in decays or not self.numerators:
+            raise RuntimeError(f"The datacard must have signals with the decay {self.denominator} (the denominator) and at least one other decay.")
 
         den = self.denominator
         self.modelBuilder.doVar("r_VF[1,-5,5]")
