@@ -351,8 +351,12 @@ class TwoHiggsCvCf(TwoHiggsBase):
             "VH": "CV",
         }
 
-        self.SMH.makeScaling("hgg", Cb="CF", Ctop="CF", CW="CV", Ctau="CF")
-        self.SMH.makeScaling("hzg", Cb="CF", Ctop="CF", CW="CV", Ctau="CF")
+        # ROOT before 6.42 mixes up the arguments of a formula read from a file if one of them
+        # is repeated, so every coupling needs its own name even if they all equal CF
+        self.modelBuilder.factory_('expr::TwoHiggsCvCf_Cb("@0", CF)')
+        self.modelBuilder.factory_('expr::TwoHiggsCvCf_Ctau("@0", CF)')
+        for d in ["hgg", "hzg"]:
+            self.SMH.makeScaling(d, Cb="TwoHiggsCvCf_Cb", Ctop="CF", CW="CV", Ctau="TwoHiggsCvCf_Ctau")
 
         ## partial widths, normalized to the SM one, for decays scaling with F, V and total
         for d in [
