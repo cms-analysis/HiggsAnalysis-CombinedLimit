@@ -519,6 +519,12 @@ COMBINE_ADD_TEST(simple-counting-experiment-text2workspace
     # No output, so nothing to compare. We just check that it runs.
 )
 
+# nuisance edit add (with addq) and merge must keep the direction of each side of
+# an asymmetric uncertainty, also when the other value has no effect on that side
+COMBINE_ADD_TEST(nuisance_edit_addq
+  COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/nuisance_edit_addq.py
+)
+
 # Test that setting a parameter outside its range throws an error
 COMBINE_ADD_TEST(setParameters-out-of-range
     COMMAND combine -M MultiDimFit ${REPO}/data/tutorials/counting/simple-counting-experiment.txt --setParameters r=-1.05
