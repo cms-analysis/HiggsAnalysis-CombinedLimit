@@ -75,6 +75,9 @@ def check(name, options, modes, expected):
     if pois != sorted("r_" + m for m in modes.split(",")):
         errors.append(f"wrong parameters of interest: {pois}")
     for process in PROCESSES:
+        nominal = w.arg(f"n_exp_binch1_proc_{process}_hbb").getVal()
+        if abs(nominal - 1) > 1e-9:
+            errors.append(f"{process} has a yield of {nominal}, expected 1")
         found = scaling_parameters(w, process)
         wanted = [expected[process]] if process in expected else []
         if found != wanted:
