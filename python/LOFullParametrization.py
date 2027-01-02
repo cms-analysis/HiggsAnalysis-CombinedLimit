@@ -394,8 +394,8 @@ class PartialWidthsModel(SMLikeHiggsModel):
         # self.modelBuilder.factory_("expr::PW_lambdaWZ(\"sqrt(@0)\",sr_WZ)")
         # self.SMH.makeScaling("qqH", CW='PW_lambdaWZ', CZ="PW_one")
         self.SMH.makeScaling("qqH", CW="r_WZ", CZ="PW_one")
-        self.modelBuilder.factory_("prod::PW_XSscal_qqH_7TeV(Scaling_qqH_7TeV,sr_Zglu)")
-        self.modelBuilder.factory_("prod::PW_XSscal_qqH_8TeV(Scaling_qqH_8TeV,sr_Zglu)")
+        for sqrts in ("7TeV", "8TeV", "13TeV", "14TeV"):
+            self.modelBuilder.factory_(f"prod::PW_XSscal_qqH_{sqrts}(Scaling_qqH_{sqrts},sr_Zglu)")
         self.decayScales_ = {
             "hzz": "PW_one",
             "hww": "sr_WZ",
