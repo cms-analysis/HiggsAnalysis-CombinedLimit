@@ -500,6 +500,11 @@ COMBINE_ADD_TEST(roo_parametric_shape_bin_pdf_integral
     PASSREGEX "All checks passed"
 )
 
+# The RooScaleLOSM classes and the models that use them must survive the import into a workspace
+COMBINE_ADD_TEST(losm_models
+  COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/losm_models.py
+)
+
 # test_interference.py
 COMBINE_ADD_TEST(test_interference_py
     COMMAND python3 test_interference.py

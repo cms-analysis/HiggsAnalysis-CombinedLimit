@@ -61,6 +61,8 @@ RooScaleHGamGamLOSM::RooScaleHGamGamLOSM(const char *name, const char *title,
 
 TObject* RooScaleHGamGamLOSM::clone(const char *newname) const
 {
+  if (!newname)
+    newname = GetName();
   return new RooScaleHGamGamLOSM(newname, this->GetTitle(),
     const_cast<RooAbsReal &>(mH_.arg()),
     const_cast<RooAbsReal &>(ct_.arg()),
@@ -99,6 +101,8 @@ RooScaleHGluGluLOSM::RooScaleHGluGluLOSM(const char *name, const char *title,
 
 TObject* RooScaleHGluGluLOSM::clone(const char *newname) const
 {
+  if (!newname)
+    newname = GetName();
   return new RooScaleHGluGluLOSM(newname, this->GetTitle(),
     const_cast<RooAbsReal &>(mH_.arg()),
     const_cast<RooAbsReal &>(ct_.arg()),
@@ -132,6 +136,8 @@ RooScaleHGamGamLOSMPlusX::RooScaleHGamGamLOSMPlusX(const char *name, const char 
 
 TObject* RooScaleHGamGamLOSMPlusX::clone(const char *newname) const
 {
+  if (!newname)
+    newname = GetName();
   return new RooScaleHGamGamLOSMPlusX(newname, this->GetTitle(),
     const_cast<RooAbsReal &>(mH_.arg()),
     const_cast<RooAbsReal &>(ct_.arg()),
@@ -167,6 +173,8 @@ RooScaleHGluGluLOSMPlusX::RooScaleHGluGluLOSMPlusX(const char *name, const char 
 
 TObject* RooScaleHGluGluLOSMPlusX::clone(const char *newname) const
 {
+  if (!newname)
+    newname = GetName();
   return new RooScaleHGluGluLOSMPlusX(newname, this->GetTitle(),
     const_cast<RooAbsReal &>(mH_.arg()),
     const_cast<RooAbsReal &>(ct_.arg()),
