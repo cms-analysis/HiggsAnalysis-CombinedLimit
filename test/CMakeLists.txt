@@ -545,6 +545,11 @@ COMBINE_ADD_TEST(simple-shapes-TH1-text2workspace
     # No output, so nothing to compare. We just check that it runs.
 )
 
+# The yields of the kappa models must still be right after reading the workspace from the file
+COMBINE_ADD_TEST(kappa_models
+  COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/kappa_models.py
+)
+
 COMBINE_ADD_TEST(LHC-Higgs-coupling-models-text2workspace
     COPY_TO_BUILDDIR ${REPO}/data/tutorials/multiDim/toy-hgg-125.txt
     COMMAND text2workspace.py toy-hgg-125.txt -P HiggsAnalysis.CombinedLimit.LHCHCGModels:K3 -m 125
