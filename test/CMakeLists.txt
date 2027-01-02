@@ -559,6 +559,11 @@ set_property(GLOBAL APPEND PROPERTY ALL_COMBINE_COMMANDS
     "combine -M Significance ${REPO}/test/inputs/hzz4l_datacard.txt > references/hzz4l-significance.out"
 )
 
+# The couplings of the two-Higgs-doublet models must be the ones in the documentation
+COMBINE_ADD_TEST(two_higgs_doublet_models
+  COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/two_higgs_doublet_models.py
+)
+
 COMBINE_ADD_TEST(LHC-limits
     COMMAND combine ${REPO}/data/tutorials/CAT23001/datacard-2-template-analysis.txt -M HybridNew --LHCmode LHC-limits --rMax 2.0 --clsAcc 0.01
     CHECKOUT OUTPUT LHC-limits.out OUTREF ${CMAKE_CURRENT_SOURCE_DIR}/references/LHC-limits.out
