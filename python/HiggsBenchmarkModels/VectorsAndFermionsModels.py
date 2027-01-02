@@ -173,7 +173,7 @@ class CvCfXgHiggs(SMLikeHiggsModel):
 
     def setup(self):
         ## Add some common ingredients
-        datadir = os.environ["CMSSW_BASE"] + "/src/HiggsAnalysis/CombinedLimit/data/lhc-hxswg"
+        datadir = self.SMH.datadir
         self.SMH.textToSpline("mb", os.path.join(datadir, "running_constants.txt"), ycol=2)
         mb = self.modelBuilder.out.function("mb")
         mH = self.modelBuilder.out.var("MH")
@@ -270,7 +270,7 @@ class CfXgHiggs(SMLikeHiggsModel):
 
     def setup(self):
         ## Add some common ingredients
-        datadir = os.environ["CMSSW_BASE"] + "/src/HiggsAnalysis/CombinedLimit/data/lhc-hxswg"
+        datadir = self.SMH.datadir
         self.SMH.textToSpline("mb", os.path.join(datadir, "running_constants.txt"), ycol=2)
         mb = self.modelBuilder.out.function("mb")
         mH = self.modelBuilder.out.var("MH")

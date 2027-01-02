@@ -591,6 +591,12 @@ set_property(GLOBAL APPEND PROPERTY ALL_COMBINE_COMMANDS
     "combine ${REPO}/data/tutorials/CAT23001/datacard-1-counting-experiment.txt -M MarkovChainMC --tries 100 > references/MarkovChainMC.out"
 )
 
+# The physics models that read files from the data directory must also work
+# without CMSSW, and scale the signal processes as in those files
+COMBINE_ADD_TEST(models_without_cmssw
+  COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/models_without_cmssw.py
+)
+
 COMBINE_ADD_TEST(multi-signal-text2workspace
     COMMAND text2workspace.py ${REPO}/data/tutorials/CAT23001/datacard-5-multi-signal.txt -P HiggsAnalysis.CombinedLimit.PhysicsModel:floatingXSHiggs --PO modes=ggH,qqH -o datacard-5-multi-signal.root --mass 125
     CHECKOUT OUTPUT multi-signal-text2workspace.out OUTREF ${CMAKE_CURRENT_SOURCE_DIR}/references/multi-signal-text2workspace.out
