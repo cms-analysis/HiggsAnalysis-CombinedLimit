@@ -470,6 +470,11 @@ COMBINE_ADD_TEST(test_morphing_copy_py
     COMMAND python3 ${REPO}/test/test_morphing_copy.py
 )
 
+# parseCard must accept a list of lines
+COMBINE_ADD_TEST(parse_card_list
+    COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/parse_card_list.py
+)
+
 # RooBernsteinFast v1 -> v2 schema evolution
 COMBINE_ADD_TEST(roo_bernstein_fast_schema_evolution
     COMMAND python3 test_roo_bernstein_fast_schema_evolution.py

@@ -366,8 +366,11 @@ def parseCard(file, options):
     if not hasattr(options, "flatParamPrior"):
         setattr(options, "flatParamPrior", False)
 
+    # the second loop below must continue after the rate line, also for a list
+    lines = iter(file)
+
     try:
-        for lineNumber, l in enumerate(file):
+        for lineNumber, l in enumerate(lines):
             f = l.split()
             if len(f) < 1:
                 continue
@@ -465,7 +468,7 @@ def parseCard(file, options):
                     ret.exp[b][p] = float(r)
                 break  # rate is the last line before nuisances
         # parse nuisances
-        for lineNumber2, l in enumerate(file):
+        for lineNumber2, l in enumerate(lines):
             if l.startswith("--") or l.startswith("#"):
                 continue
 
