@@ -78,6 +78,22 @@ class SMHiggsBuilder:
         self.makeBR(decay)
         self.modelBuilder.factory_(f"prod::SM_Gamma_{decay}(SM_GammaTot,SM_BR_{decay})")
 
+    def aliasRepeated(self, **couplings):
+        """Return the names of the couplings, with an alias for each one that repeats an earlier one.
+
+        Some ROOT versions before 6.42 mix up the arguments of a formula read from a file
+        if one of them is repeated."""
+        names = []
+        for role, name in couplings.items():
+            # a default name that is not in the workspace is not used in the formula
+            if name in names and self.modelBuilder.out.function(name):
+                alias = f"SM_{role}_{name}"
+                if not self.modelBuilder.out.function(alias):
+                    self.modelBuilder.factory_(f'expr::{alias}("@0", {name})')
+                name = alias
+            names.append(name)
+        return names
+
     def makeScaling(
         self,
         what,
@@ -93,6 +109,7 @@ class SMHiggsBuilder:
         if suffix:
             suffix += "_"
             prefix += suffix
+        Cb, Ctop, CW, CZ, Ctau, Cc = self.aliasRepeated(Cb=Cb, Ctop=Ctop, CW=CW, CZ=CZ, Ctau=Ctau, Cc=Cc)
         #        self.modelBuilder.doVar('One[1]')
         #        self.modelBuilder.doVar('Zero[0]')
         if what.startswith("qqH"):
