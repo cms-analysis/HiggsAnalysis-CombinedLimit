@@ -313,7 +313,7 @@ class TwoHDM(SMLikeHiggsModel):
     def doParametersOfInterest(self):
         """Create POI out of signal strength and MH"""
         self.modelBuilder.doVar("cosbma[0,-1,1]")
-        self.modelBuilder.doVar("tanbeta[0,0.0,10]")
+        self.modelBuilder.doVar("tanbeta[1,0.0,10]")
         if self.floatMass:
             if self.modelBuilder.out.var("MH"):
                 self.modelBuilder.out.var("MH").setRange(float(self.mHRange[0]), float(self.mHRange[1]))
@@ -333,28 +333,24 @@ class TwoHDM(SMLikeHiggsModel):
 
     def setup(self):
         self.modelBuilder.factory_('expr::kV("sqrt(1-@0*@0)",cosbma)')
-        self.modelBuilder.factory_('expr::tana("(@0*@1-@2)/(@1-@0*@2)", tanbeta, cosbma, kV)')
-        self.modelBuilder.factory_('expr::cosa("1/sqrt(1+@0*@0)",tana)')
-        self.modelBuilder.factory_('expr::sinb("tanbeta/sqrt(1+@0*@0)",tanbeta)')
-        self.modelBuilder.factory_('expr::ku("@0/@1", cosa, sinb)')
+        # With alpha = beta - (beta - alpha) and sin(beta - alpha) = kV:
+        # cos(alpha)/sin(beta) = kV + cosbma/tanbeta and -sin(alpha)/cos(beta) = kV - cosbma*tanbeta
+        self.modelBuilder.factory_('expr::ku("@0+@1/@2", kV, cosbma, tanbeta)')
         if int(self.thdmtype[0]) == 1:
             self.modelBuilder.factory_('expr::kd("@0", ku)')
             self.modelBuilder.factory_('expr::kl("@0", ku)')
         elif int(self.thdmtype[0]) == 2:
-            self.modelBuilder.factory_('expr::cosb("1/sqrt(1+@0*@0)",tanbeta)')
-            self.modelBuilder.factory_('expr::sina("tana/sqrt(1+@0*@0)",tana)')
-            self.modelBuilder.factory_('expr::kd("-@0/@1", sina,cosb)')
+            self.modelBuilder.factory_('expr::kd("@0-@1*@2", kV, cosbma, tanbeta)')
             self.modelBuilder.factory_('expr::kl("@0", kd)')
         elif int(self.thdmtype[0]) == 3:
-            self.modelBuilder.factory_('expr::cosb("1/sqrt(1+@0*@0)",tanbeta)')
-            self.modelBuilder.factory_('expr::sina("tana/sqrt(1+@0*@0)",tana)')
             self.modelBuilder.factory_('expr::kd("@0", ku)')
-            self.modelBuilder.factory_('expr::kl("-@0/@1", sina,cosb)')
+            self.modelBuilder.factory_('expr::kl("@0-@1*@2", kV, cosbma, tanbeta)')
         elif int(self.thdmtype[0]) == 4:
-            self.modelBuilder.factory_('expr::cosb("1/sqrt(1+@0*@0)",tanbeta)')
-            self.modelBuilder.factory_('expr::sina("tana/sqrt(1+@0*@0)",tana)')
-            self.modelBuilder.factory_('expr::kd("-@0/@1", sina,cosb)')
+            self.modelBuilder.factory_('expr::kd("@0-@1*@2", kV, cosbma, tanbeta)')
             self.modelBuilder.factory_('expr::kl("@0", ku)')
+        # The charm quark couples like the top quark. It needs its own name, because
+        # some ROOT versions mix up the arguments of a formula if one is repeated
+        self.modelBuilder.factory_('expr::kc("@0", ku)')
         self.decayScaling = {
             "hgg": "hgg",
             "hzg": "hzg",
@@ -376,7 +372,7 @@ class TwoHDM(SMLikeHiggsModel):
         }
 
         # scalings of the loops
-        self.SMH.makeScaling("ggH", Cb="kd", Ctop="ku")
+        self.SMH.makeScaling("ggH", Cb="kd", Ctop="ku", Cc="kc")
         self.SMH.makeScaling("hgg", Cb="kd", Ctop="ku", CW="kV", Ctau="kl")
         self.SMH.makeScaling("hzg", Cb="kd", Ctop="ku", CW="kV", Ctau="kl")
         self.SMH.makeScaling("hgluglu", Cb="kd", Ctop="ku")
