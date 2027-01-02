@@ -540,6 +540,11 @@ COMBINE_ADD_TEST(setParameters-out-of-range-regex
     PASSREGEX "outside its range"
 )
 
+# The model HiggsCouplings:partialWidths must work at all energies
+COMBINE_ADD_TEST(partial_widths_model
+  COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/partial_widths_model.py
+)
+
 COMBINE_ADD_TEST(simple-shapes-TH1-text2workspace
     COMMAND text2workspace.py ${REPO}/data/tutorials/shapes/simple-shapes-TH1.txt -o simple-shapes-TH1.root
     # No output, so nothing to compare. We just check that it runs.
