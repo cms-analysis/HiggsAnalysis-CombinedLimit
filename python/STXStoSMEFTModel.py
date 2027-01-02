@@ -5,7 +5,7 @@
 #              SMEFTsim
 
 from HiggsAnalysis.CombinedLimit.PhysicsModel import *
-from HiggsAnalysis.CombinedLimit.SMHiggsBuilder import SMHiggsBuilder
+from HiggsAnalysis.CombinedLimit.SMHiggsBuilder import SMHiggsBuilder, get_data_dir
 from math import exp
 import ROOT
 import os
@@ -518,7 +518,7 @@ class STXSToSMEFTModel(STXStoSMEFTBaseModel):
         self.SMH = SMHiggsBuilder(self.modelBuilder)
 
         # Read in parameters of interest from yaml file
-        self.extractPOIs("{}/src/HiggsAnalysis/CombinedLimit/data/eft/STXStoSMEFT/{}/pois.yaml".format(os.environ["CMSSW_BASE"], self.parametrisation))
+        self.extractPOIs(os.path.join(get_data_dir(), "eft/STXStoSMEFT", self.parametrisation, "pois.yaml"))
 
         # Create list of pois and build RooRealVars
         POIs, lPOIs = [], []
@@ -561,12 +561,8 @@ class STXSToSMEFTModel(STXStoSMEFTBaseModel):
     # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     def setup(self):
         # Extract scaling terms from json files: inclusive vs reco-level
-        self.extractSTXSScalingTerms(
-            filename="{}/src/HiggsAnalysis/CombinedLimit/data/eft/STXStoSMEFT/{}/prod.json".format(os.environ["CMSSW_BASE"], self.parametrisation)
-        )
-        self.extractDecayScalingTerms(
-            filename="{}/src/HiggsAnalysis/CombinedLimit/data/eft/STXStoSMEFT/{}/decay.json".format(os.environ["CMSSW_BASE"], self.parametrisation)
-        )
+        self.extractSTXSScalingTerms(filename=os.path.join(get_data_dir(), "eft/STXStoSMEFT", self.parametrisation, "prod.json"))
+        self.extractDecayScalingTerms(filename=os.path.join(get_data_dir(), "eft/STXStoSMEFT", self.parametrisation, "decay.json"))
 
         if not self.expand_equations:
             if not self.linquad_only:

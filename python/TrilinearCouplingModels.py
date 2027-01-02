@@ -5,7 +5,7 @@ import os
 import ROOT
 from HiggsAnalysis.CombinedLimit.LHCHCGModels import LHCHCGBaseModel
 from HiggsAnalysis.CombinedLimit.PhysicsModel import *
-from HiggsAnalysis.CombinedLimit.SMHiggsBuilder import SMHiggsBuilder
+from HiggsAnalysis.CombinedLimit.SMHiggsBuilder import SMHiggsBuilder, get_data_dir
 from HiggsAnalysis.CombinedLimit.STXS import stage1_2_fine_procs, stage1_2_procs
 from HiggsAnalysis.CombinedLimit.STXSModels import CMS_to_LHCHCG_DecSimple, getSTXSProdDecMode
 
@@ -310,7 +310,7 @@ class TrilinearHiggsDifferential(PhysicsModel):
         C1_ttH = []
         C1_tH = []
         C1_VH = []
-        datadir = os.environ["CMSSW_BASE"] + "/src/HiggsAnalysis/CombinedLimit/data/"
+        datadir = get_data_dir()
         f_C1_ttH = open(datadir + "/trilinearHiggsModel/C1_values/ttH_C1.txt")
         f_C1_tH = open(datadir + "/trilinearHiggsModel/C1_values/tHj_C1.txt")
         f_C1_VH = open(datadir + "/trilinearHiggsModel/C1_values/VH_C1.txt")

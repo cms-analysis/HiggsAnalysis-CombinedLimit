@@ -484,7 +484,7 @@ class CzwHiggs(SMLikeHiggsModel):
         self.modelBuilder.factory_('expr::Czw_BRscal_hww("@0/@1", Cw, Czw_Gscal_tot)')
         self.modelBuilder.factory_('expr::Czw_BRscal_hzz("@0/@1", Cz, Czw_Gscal_tot)')
 
-        datadir = os.environ["CMSSW_BASE"] + "/src/HiggsAnalysis/CombinedLimit/data/lhc-hxswg"
+        datadir = self.SMH.datadir
         for e in ["7TeV", "8TeV"]:
             print("build for %s" % e)
             self.SMH.textToSpline(
@@ -564,7 +564,7 @@ class CwzHiggs(SMLikeHiggsModel):
         self.modelBuilder.factory_('expr::Cwz_BRscal_hww("@0/@1", Cw, Cwz_Gscal_tot)')
         self.modelBuilder.factory_('expr::Cwz_BRscal_hzz("@0/@1", Cz, Cwz_Gscal_tot)')
 
-        datadir = os.environ["CMSSW_BASE"] + "/src/HiggsAnalysis/CombinedLimit/data/lhc-hxswg"
+        datadir = self.SMH.datadir
         for e in ["7TeV", "8TeV"]:
             print("build for %s" % e)
             self.SMH.textToSpline(
